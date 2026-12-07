@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let opts = Object.assign({ mic: true, bubble: true, countdown: 3, quality: 1080, fps: 60 }, JSON.parse(JSON.parse(Boura.state()).opts || '{}'));
-opts.fx = Object.assign({ autoZoom: true, follow: true, taps: true, motion3d: false, blur: true, spot: false, zoom: 1.9, speed: 0.7, tap: 'ripple', frame: 'dark' }, opts.fx || {});
+opts.fx = Object.assign({ autoZoom: true, follow: true, taps: true, motion3d: false, blur: true, spot: false, zoom: 1.9, speed: 0.7, tap: 'ripple', tapSize: 1, frame: 'dark', q: 'mid', fmt: 'mp4' }, opts.fx || {});
+const FSEGS = [['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pTapSize', 'tapSize', Number], ['#pFrame', 'frame', String], ['#pQ', 'q', String], ['#pFmt', 'fmt', String]];
+const FHINT = { mp4: 'hMp4', hevc: 'hHevc', webm: 'hWebm', av1: 'hAv1' };
 const saveOpts = () => Boura.saveOpts(JSON.stringify(opts));
 
 function bindSeg(id, key) {
@@ -12,11 +14,12 @@ function bindSeg(id, key) {
 // المؤثرات قبل التسجيل
 function syncFx() {
   document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', !!opts.fx[b.dataset.k]));
-  [['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pFrame', 'frame', String]].forEach(([id, k, cv]) =>
+  FSEGS.forEach(([id, k, cv]) =>
     document.querySelectorAll(id + ' button').forEach(b => b.classList.toggle('on', cv(b.dataset.v) === opts.fx[k])));
+  $('#fmtHint').textContent = T(FHINT[opts.fx.fmt] || 'hMp4');
 }
 document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { tick(); opts.fx[b.dataset.k] = !opts.fx[b.dataset.k]; saveOpts(); syncFx(); });
-[['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pFrame', 'frame', String]].forEach(([id, k, cv]) =>
+FSEGS.forEach(([id, k, cv]) =>
   document.querySelectorAll(id + ' button').forEach(b => b.onclick = () => { tick(); opts.fx[k] = cv(b.dataset.v); saveOpts(); syncFx(); }));
 syncFx();
 $('#ver').textContent = appVersion ? 'v' + appVersion : '';

@@ -21,6 +21,7 @@ async function init() {
       if (fx.taps === false) S.taps.show = false;
       if (fx.zoom) S.zoom.scale = fx.zoom; if (fx.speed) S.zoom.trans = fx.speed;
       if (fx.tap) S.taps.style = fx.tap; if (fx.frame) S.frame = fx.frame;
+      if (fx.tapSize) S.taps.size = fx.tapSize; if (fx.q) S.exportQ = fx.q; if (fx.fmt) S.exportFmt = fx.fmt;
       S.fx.motion3d = !!fx.motion3d; S.fx.blur = fx.blur !== false; S.fx.spot = fx.spot ? 'zoom' : 'off';
     } catch {}
   }
@@ -182,20 +183,38 @@ window.onBack = () => { if (exporting) return true; Boura.save(id, JSON.stringif
 // ---------- التصدير ----------
 function openExport() {
   tick(); if (!vid.paused) vid.pause();
-  let res = S.exportRes || 1080;
+  let res = S.exportRes || 1080, fmt = S.exportFmt || 'mp4', q = S.exportQ || 'mid';
   const sh = sheet(`<h3>${T('expT')}</h3>
     <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('expRes')}</label><div class="seg" id="eRes"><button data-v="720" class="num">720p</button><button data-v="1080" class="num">1080p</button></div></div>
+    <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('lFmt')}</label><div class="seg" id="eFmt" dir="ltr">${['mp4', 'hevc', 'webm', 'av1'].map(f => `<button data-v="${f}">${{ mp4: 'MP4', hevc: 'H.265', webm: 'WebM', av1: 'AV1' }[f]}</button>`).join('')}</div></div>
+    <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('lQ')}</label><div class="seg" id="eQ"><button data-v="high">${T('qHigh')}</button><button data-v="mid">${T('qMid')}</button><button data-v="small">${T('qSmall')}</button></div></div>
     <p id="eInfo"></p><div class="prog" id="eProg" hidden><i></i></div><p id="eSt" class="num" style="text-align:center;font-weight:700;color:var(--g2)"></p>
     <div style="display:flex;gap:10px;margin-top:12px" id="eAct"><button class="btn gold" style="flex:1" id="eGo">${T('expGo')}</button><button class="btn mint" id="eX">${T('cancel')}</button></div>`, () => { cancelled = true; });
-  const syncR = () => { sh.querySelectorAll('#eRes button').forEach(b => b.classList.toggle('on', +b.dataset.v === res)); const { W, H } = E.outSize(S.aspect, res, vid.videoWidth, vid.videoHeight); sh.querySelector('#eInfo').innerHTML = `<span class="num ltr">${W}×${H}</span> · <span class="num ltr">${fmtD(S.trim.end - S.trim.start)}</span><br>${T('expInfo')}`; };
+  const syncR = () => { sh.querySelectorAll('#eRes button').forEach(b => b.classList.toggle('on', +b.dataset.v === res));
+    sh.querySelectorAll('#eFmt button').forEach(b => { b.classList.toggle('on', b.dataset.v === fmt); b.style.opacity = pickMime(b.dataset.v).native ? 1 : .45; });
+    sh.querySelectorAll('#eQ button').forEach(b => b.classList.toggle('on', b.dataset.v === q)); const { W, H } = E.outSize(S.aspect, res, vid.videoWidth, vid.videoHeight); sh.querySelector('#eInfo').innerHTML = `<span class="num ltr">${W}×${H}</span> · <span class="num ltr">${fmtD(S.trim.end - S.trim.start)}</span><br>${T('expInfo')}`; };
   sh.querySelectorAll('#eRes button').forEach(b => b.onclick = () => { res = +b.dataset.v; syncR(); });
+  sh.querySelectorAll('#eFmt button').forEach(b => b.onclick = () => { fmt = b.dataset.v; if (!pickMime(fmt).native) toast(T('notSup')); syncR(); });
+  sh.querySelectorAll('#eQ button').forEach(b => b.onclick = () => { q = b.dataset.v; syncR(); });
   syncR();
   sh.querySelector('#eX').onclick = () => sh.close();
-  sh.querySelector('#eGo').onclick = () => { S.exportRes = res; changed(NP); runExport(sh, res); };
+  sh.querySelector('#eGo').onclick = () => { S.exportRes = res; S.exportFmt = fmt; S.exportQ = q; changed(NP); runExport(sh, res, fmt, q); };
 }
 
 let cancelled = false;
-async function runExport(sh, res) {
+// الصيغة المطلوبة إن دعمها الهاتف، وإلا MP4
+function pickMime(fmt) {
+  const C = {
+    mp4: ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'],
+    hevc: ['video/mp4;codecs=hvc1.1.6.L120.B0,mp4a.40.2', 'video/mp4;codecs=hev1.1.6.L120.B0,mp4a.40.2', 'video/mp4;codecs=hvc1', 'video/mp4;codecs=hevc'],
+    webm: ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp9'],
+    av1: ['video/webm;codecs=av01.0.08M.08,opus', 'video/mp4;codecs=av01.0.08M.08,mp4a.40.2', 'video/webm;codecs=av1,opus']
+  };
+  const m = (C[fmt] || []).find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+  if (m) return { mime: m, native: true };
+  return { mime: [...C.mp4, 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)), native: false };
+}
+async function runExport(sh, res, fmt, q) {
   cancelled = false; exporting = true; Boura.keepScreenOn(true);
   sh.querySelector('#eGo').disabled = true; sh.querySelector('#eRes').parentElement.hidden = true;
   const bar = sh.querySelector('#eProg'), st = sh.querySelector('#eSt'); bar.hidden = false;
@@ -206,8 +225,9 @@ async function runExport(sh, res) {
   vid.pause(); vid.currentTime = S.trim.start; await new Promise(r => vid.addEventListener('seeked', r, { once: true }));
   const fps = 30;
   const tracks = [...oc.captureStream(fps).getVideoTracks(), ...expDest.stream.getAudioTracks()];
-  const mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * fps * 0.2), audioBitsPerSecond: 160000 });
+  const mime = pickMime(fmt || 'mp4').mime;
+  const bpp = { high: 0.24, mid: 0.13, small: 0.07 }[q || 'mid'] * (/hvc|hev|av01|av1|vp9/.test(mime) ? 0.6 : 1);
+  const mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * fps * bpp), audioBitsPerSecond: q === 'small' ? 96000 : 160000 });
   const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
   gOut.gain.value = 0;
   const len = S.trim.end - S.trim.start, opt = { video: vid, ev, s: S, P };
@@ -237,7 +257,7 @@ async function runExport(sh, res) {
       }
       const uri = Boura.exportEnd(tok, 'Boura-' + id, mime);
       if (!uri) throw new Error('save');
-      setP(1, T('saved'));
+      setP(1, T('saved') + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB');
       Boura.vibrate(40);
       sh.querySelector('#eAct').innerHTML = `<button class="btn gold" style="flex:1" id="eSh">${T('share')}</button><button class="btn mint" id="eOp">${T('open')}</button><button class="btn ghost" id="eDn">${T('done')}</button>`;
       sh.querySelector('#eSh').onclick = () => Boura.share(uri);

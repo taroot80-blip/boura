@@ -67,6 +67,12 @@
 .chips button.on::before{background:var(--goldL)}
 .chips button:active{transform:scale(.95)}
 #fxCard .field label{font-size:13px}
+.tiles{display:flex;flex-direction:column;gap:8px}
+.tile{background:var(--mint3);border:1px solid var(--line);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.tile label{font-size:13px;font-weight:700;color:var(--g3)}
+[data-theme=tasweeq] .tile label,[data-theme=light] .tile label{color:var(--g2)}
+.tile small{font-size:12px;color:var(--sub)}
+.tile .seg{background:var(--card)}
 #fxCard .seg button{min-height:34px;font-size:13px}
 </style>
 </head>
@@ -91,10 +97,15 @@
         <button data-k="autoZoom" data-t="cAuto"></button><button data-k="follow" data-t="cFollow"></button><button data-k="taps" data-t="cTaps"></button>
         <button data-k="motion3d" data-t="c3d"></button><button data-k="blur" data-t="cBlur"></button><button data-k="spot" data-t="cSpot"></button>
       </div>
-      <div class="field"><label data-t="lZoom"></label><div class="seg" id="pZoom" dir="ltr"><button data-v="1.5">1.5x</button><button data-v="1.9">1.9x</button><button data-v="2.5">2.5x</button><button data-v="3">3x</button></div></div>
-      <div class="field"><label data-t="lSpeed"></label><div class="seg" id="pSpeed"><button data-v="0.45" data-t="fast"></button><button data-v="0.7" data-t="mid"></button><button data-v="1.1" data-t="calm"></button></div></div>
-      <div class="field"><label data-t="lTap"></label><div class="seg" id="pTap"><button data-v="ripple" data-t="sRipple"></button><button data-v="double" data-t="sDouble"></button><button data-v="pulse" data-t="sPulse"></button><button data-v="burst" data-t="sBurst"></button></div></div>
-      <div class="field"><label data-t="frame"></label><div class="seg" id="pFrame"><button data-v="none" data-t="fNone"></button><button data-v="dark" data-t="fDark"></button><button data-v="light" data-t="fLight"></button><button data-v="gold" data-t="fGold"></button></div></div>
+      <div class="tiles">
+        <div class="tile"><label data-t="lZoom"></label><div class="seg" id="pZoom" dir="ltr"><button data-v="1.5">1.5x</button><button data-v="1.9">1.9x</button><button data-v="2.5">2.5x</button><button data-v="3">3x</button></div></div>
+        <div class="tile"><label data-t="lSpeed"></label><div class="seg" id="pSpeed"><button data-v="0.45" data-t="fast"></button><button data-v="0.7" data-t="mid"></button><button data-v="1.1" data-t="calm"></button></div></div>
+        <div class="tile"><label data-t="lTap"></label><div class="seg" id="pTap"><button data-v="ripple" data-t="sRipple"></button><button data-v="double" data-t="sDouble"></button><button data-v="pulse" data-t="sPulse"></button><button data-v="burst" data-t="sBurst"></button></div></div>
+        <div class="tile"><label data-t="lTapSize"></label><div class="seg" id="pTapSize"><button data-v="0.75" data-t="small"></button><button data-v="1" data-t="medium"></button><button data-v="1.4" data-t="large"></button></div></div>
+        <div class="tile"><label data-t="frame"></label><div class="seg" id="pFrame"><button data-v="none" data-t="fNone"></button><button data-v="dark" data-t="fDark"></button><button data-v="light" data-t="fLight"></button><button data-v="gold" data-t="fGold"></button></div></div>
+        <div class="tile"><label data-t="lQ"></label><div class="seg" id="pQ"><button data-v="high" data-t="qHigh"></button><button data-v="mid" data-t="qMid"></button><button data-v="small" data-t="qSmall"></button></div></div>
+        <div class="tile"><label data-t="lFmt"></label><div class="seg" id="pFmt" dir="ltr"><button data-v="mp4">MP4</button><button data-v="hevc">H.265</button><button data-v="webm">WebM</button><button data-v="av1">AV1</button></div><small id="fmtHint"></small></div>
+      </div>
     </section>
     <section class="card sec pop" style="animation-delay:.16s" id="setupCard">
       <h2><span data-t="setup" id="setupT"></span><span class="badge num" id="setupN"></span></h2>

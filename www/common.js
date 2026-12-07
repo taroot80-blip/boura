@@ -55,7 +55,12 @@
     expT: ['صدّر الفيديو', 'Export video'], expRes: ['الدقة', 'Resolution'], expGo: ['ابدأ التصدير', 'Start export'],
     expInfo: ['يُصدَّر بسرعة التشغيل العادية؛ أبقِ الشاشة مفتوحة حتى ينتهي.', 'Exports in real time — keep the screen on until it finishes.'],
     exporting: ['يصدّر…', 'Exporting…'],
-    fxT: ['المؤثرات في الفيديو', 'Video effects'], fxD: ['اختر قبل التسجيل، ويمكن تعديلها بعده', 'Pick before recording; edit later'],
+    fxT: ['المؤثرات في الفيديو', 'Video effects'],
+    lTapSize: ['حجم دوائر اللمس', 'Ripple size'], small: ['صغير', 'Small'], medium: ['متوسط', 'Medium'], large: ['كبير', 'Large'],
+    lFmt: ['صيغة التصدير', 'Export format'], lQ: ['جودة التصدير', 'Export quality'], qHigh: ['عالية', 'High'], qMid: ['متوازنة', 'Balanced'], qSmall: ['حجم صغير', 'Small file'],
+    hMp4: ['H.264 — يعمل في كل الأجهزة', 'H.264 — plays everywhere'], hHevc: ['H.265 — نحو نصف الحجم بالجودة نفسها', 'H.265 — about half the size'],
+    hWebm: ['VP9 — صغير ومناسب للمواقع', 'VP9 — small, web-friendly'], hAv1: ['AV1 — أصغر حجم', 'AV1 — smallest file'],
+    notSup: ['غير مدعوم في هذا الهاتف، سيُصدَّر MP4', 'Not supported here; MP4 will be used'], fxD: ['اختر قبل التسجيل، ويمكن تعديلها بعده', 'Pick before recording; edit later'],
     cAuto: ['تكبير تلقائي', 'Auto-zoom'], cFollow: ['تتبّع اللمسات', 'Follow taps'], cTaps: ['دوائر اللمس', 'Tap ripples'], c3d: ['حركة ثلاثية الأبعاد', '3D motion'],
     cBlur: ['تمويه الحركة', 'Motion blur'], cSpot: ['بقعة الضوء', 'Spotlight'], cShadow: ['ظل', 'Shadow'],
     lZoom: ['درجة التكبير', 'Zoom'], lSpeed: ['سرعة الانتقال', 'Speed'], fast: ['سريع', 'Fast'], mid: ['متوسط', 'Medium'], calm: ['هادئ', 'Calm'],
@@ -79,7 +84,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ version: '1.2.0', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.3.0', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },

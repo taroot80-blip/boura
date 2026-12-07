@@ -19,7 +19,7 @@
 .recWrap{position:relative;display:grid;place-items:center;margin:22px 0 4px}
 .recBtn{position:relative;width:148px;height:148px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#e0b05a,var(--gold) 55%,var(--goldD));box-shadow:0 8px 0 #8a6420,0 18px 40px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.4);display:grid;place-items:center;color:#fff;transition:transform .15s var(--ease-out),box-shadow .15s}
 .recBtn:active{transform:translateY(6px) scale(.97);box-shadow:0 2px 0 #8a6420,0 8px 20px rgba(0,0,0,.3)}
-.recBtn i{width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 0 0 7px rgba(255,255,255,.28)}
+.recBtn i{width:46px;height:46px;border-radius:50%;background:var(--card);box-shadow:0 0 0 7px rgba(255,255,255,.28)}
 .recBtn::before,.recBtn::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(242,193,78,.7);animation:ring 2.4s var(--ease-out) infinite}
 .recBtn::after{animation-delay:1.2s}
 @keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.45);opacity:0}}
@@ -40,7 +40,7 @@
 .field:first-of-type{border-top:0}
 .field>label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
 .lib{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
-.item{position:relative;overflow:hidden;border-radius:18px;background:#fff;border:1px solid var(--line);animation:pop .45s var(--ease-out) both;transition:transform .15s var(--ease-out)}
+.item{position:relative;overflow:hidden;border-radius:18px;background:var(--card);border:1px solid var(--line);animation:pop .45s var(--ease-out) both;transition:transform .15s var(--ease-out)}
 .item:active{transform:scale(.97)}
 .item .th{aspect-ratio:9/14;background:linear-gradient(160deg,var(--g1),var(--g3));display:block;width:100%;object-fit:cover}
 .item .meta{padding:8px 10px 10px}
@@ -48,23 +48,33 @@
 .item .meta small{color:var(--sub);font-size:12px}
 .item .dur{position:absolute;top:8px;inset-inline-start:8px;background:rgba(23,58,43,.85);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px}
 .item .del{position:absolute;top:6px;inset-inline-end:6px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--red);font-size:16px;display:grid;place-items:center}
-.empty{margin:16px;padding:28px 20px;text-align:center;color:var(--sub);border:2px dashed var(--line);border-radius:20px;background:#fff}
+.empty{margin:16px;padding:28px 20px;text-align:center;color:var(--sub);border:2px dashed var(--line);border-radius:20px;background:var(--card)}
 .empty svg{width:56px;height:56px;color:var(--gold);margin-bottom:8px}
 .feat{display:flex;gap:12px;align-items:center;padding:10px 0}
 .feat .ic{width:40px;height:40px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--g2);flex-shrink:0;font-size:20px}
-.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--bot) + 68px);padding-bottom:var(--bot);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);z-index:20}
+.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--bot) + 68px);padding-bottom:var(--bot);background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);z-index:20}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:500;color:var(--sub);position:relative}
 .tabs button svg{width:24px;height:24px;transition:transform .25s var(--ease-out)}
 .tabs button.on{color:var(--g2);font-weight:700}
 .tabs button.on::before{content:"";position:absolute;top:0;width:44px;height:4px;border-radius:0 0 4px 4px;background:var(--g2)}
 .tabs button.on svg{transform:translateY(-2px) scale(1.08)}
 .view{animation:fade .25s ease}
+.fxd{color:var(--sub);font-size:13px;margin:-4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chips button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--mint3);color:var(--sub);font-size:14px;font-weight:700;transition:background-color .2s,color .2s,transform .12s var(--ease-out)}
+.chips button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--line)}
+.chips button.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+.chips button.on::before{background:var(--goldL)}
+.chips button:active{transform:scale(.95)}
+#fxCard .field label{font-size:13px}
+#fxCard .seg button{min-height:34px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="page" id="pRec">
   <header class="hero">
     <div class="laser" style="top:30%"></div><div class="laser b"></div>
+    <div class="hdrBtns"><span class="ver num" id="ver"></span><button class="hb" onclick="openFonts()"><b>خ</b><span data-fontname></span></button><button class="hb" onclick="cycleTheme()"><i></i><span data-themename></span></button></div>
     <div class="brand pop">
       <svg class="logo" viewBox="0 0 54 54" aria-hidden="true"><g class="ring" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"><path d="M6 18V8a2 2 0 0 1 2-2h10M36 6h10a2 2 0 0 1 2 2v10M48 36v10a2 2 0 0 1-2 2H36M18 48H8a2 2 0 0 1-2-2V36"/></g><circle cx="27" cy="27" r="13" fill="none" stroke="rgba(242,193,78,.4)"/><circle class="dot" cx="27" cy="27" r="7" fill="#f2c14e"/></svg>
       <h1>بؤرة<small class="ltr">Boura</small></h1>
@@ -74,6 +84,18 @@
     <div class="recLbl" data-t="record"></div>
   </header>
   <div class="wrap">
+    <section class="card sec pop" style="animation-delay:.14s" id="fxCard">
+      <h2><span data-t="fxT"></span></h2>
+      <p class="fxd" data-t="fxD"></p>
+      <div class="chips" id="chips">
+        <button data-k="autoZoom" data-t="cAuto"></button><button data-k="follow" data-t="cFollow"></button><button data-k="taps" data-t="cTaps"></button>
+        <button data-k="motion3d" data-t="c3d"></button><button data-k="blur" data-t="cBlur"></button><button data-k="spot" data-t="cSpot"></button>
+      </div>
+      <div class="field"><label data-t="lZoom"></label><div class="seg" id="pZoom" dir="ltr"><button data-v="1.5">1.5x</button><button data-v="1.9">1.9x</button><button data-v="2.5">2.5x</button><button data-v="3">3x</button></div></div>
+      <div class="field"><label data-t="lSpeed"></label><div class="seg" id="pSpeed"><button data-v="0.45" data-t="fast"></button><button data-v="0.7" data-t="mid"></button><button data-v="1.1" data-t="calm"></button></div></div>
+      <div class="field"><label data-t="lTap"></label><div class="seg" id="pTap"><button data-v="ripple" data-t="sRipple"></button><button data-v="double" data-t="sDouble"></button><button data-v="pulse" data-t="sPulse"></button><button data-v="burst" data-t="sBurst"></button></div></div>
+      <div class="field"><label data-t="frame"></label><div class="seg" id="pFrame"><button data-v="none" data-t="fNone"></button><button data-v="dark" data-t="fDark"></button><button data-v="light" data-t="fLight"></button><button data-v="gold" data-t="fGold"></button></div></div>
+    </section>
     <section class="card sec pop" style="animation-delay:.16s" id="setupCard">
       <h2><span data-t="setup" id="setupT"></span><span class="badge num" id="setupN"></span></h2>
       <div class="row"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><div class="tx"><b data-t="pMic"></b><small data-t="pMicD"></small></div><span id="sMic"></span></div>

@@ -10,7 +10,20 @@ async function init() {
   vid.src = proj.url;
   await new Promise(r => { vid.onloadedmetadata = r; vid.onerror = r; });
   dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : (ev.duration || 1);
-  S = proj.settings || E.defaults(ev, dur);
+  const D0 = E.defaults(ev, dur);
+  S = proj.settings || D0;
+  S.fx = Object.assign({}, D0.fx, S.fx || {}); S.taps = Object.assign({}, D0.taps, S.taps || {});
+  if (!proj.settings) { // المؤثرات المختارة قبل التسجيل
+    try {
+      const fx = (JSON.parse(JSON.parse(Boura.state()).opts || '{}').fx) || {};
+      if (fx.autoZoom === false) S.zoom.auto = false;
+      if (fx.follow === false) S.zoom.follow = false;
+      if (fx.taps === false) S.taps.show = false;
+      if (fx.zoom) S.zoom.scale = fx.zoom; if (fx.speed) S.zoom.trans = fx.speed;
+      if (fx.tap) S.taps.style = fx.tap; if (fx.frame) S.frame = fx.frame;
+      S.fx.motion3d = !!fx.motion3d; S.fx.blur = fx.blur !== false; S.fx.spot = fx.spot ? 'zoom' : 'off';
+    } catch {}
+  }
   S.trim.end = Math.min(S.trim.end || dur, dur);
   if (!proj.settings && S.zoom.auto) S.segments = E.autoSegments(ev, S, dur);
   const df = new Intl.DateTimeFormat(getLang() === 'en' ? 'en' : 'ar', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -138,6 +151,12 @@ function bind() {
   sw('zFollow', () => S.zoom.follow, v => S.zoom.follow = v, { tl: false });
   $('#regen').onclick = () => { tick(); S.segments = E.autoSegments(ev, S, dur); S.zoom.auto = true; sel = null; sync(); changed(); };
   sw('tShow', () => S.taps.show, v => S.taps.show = v, NP);
+  seg('tStyle', () => S.taps.style, v => S.taps.style = v);
+  sw('fx3d', () => S.fx.motion3d, v => S.fx.motion3d = v, NP);
+  range('fxAng', () => S.fx.angle, v => S.fx.angle = v, v => v + '°', NP);
+  sw('fxBlur', () => S.fx.blur, v => S.fx.blur = v, NP);
+  seg('fxSpot', () => S.fx.spot, v => S.fx.spot = v);
+  range('fxSize', () => S.fx.spotSize, v => S.fx.spotSize = v, v => Math.round(v * 100) + '%', NP);
   const cols = ['#F2C14E', '#ffffff', '#22C55E', '#38BDF8', '#EF4444', '#c084fc', '#1d2622'];
   const tc = $('#tColor'); tc.innerHTML = cols.map(c => `<button data-v="${c}" style="background:${c}"></button>`).join('');
   tc.querySelectorAll('button').forEach(b => b.onclick = () => { tick(); S.taps.color = b.dataset.v; tc._s(); changed(NP); });

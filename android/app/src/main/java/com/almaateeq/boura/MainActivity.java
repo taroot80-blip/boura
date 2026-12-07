@@ -218,6 +218,7 @@ public class MainActivity extends Activity {
                 o.put("opts", prefs.getString("opts", "{}"));
                 o.put("sdk", android.os.Build.VERSION.SDK_INT);
                 o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                try { o.put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName); } catch (Exception ignored) {}
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }

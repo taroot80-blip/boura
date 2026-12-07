@@ -1,5 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let opts = Object.assign({ mic: true, bubble: true, countdown: 3, quality: 1080, fps: 60 }, JSON.parse(JSON.parse(Boura.state()).opts || '{}'));
+opts.fx = Object.assign({ autoZoom: true, follow: true, taps: true, motion3d: false, blur: true, spot: false, zoom: 1.9, speed: 0.7, tap: 'ripple', frame: 'dark' }, opts.fx || {});
 const saveOpts = () => Boura.saveOpts(JSON.stringify(opts));
 
 function bindSeg(id, key) {
@@ -8,6 +9,17 @@ function bindSeg(id, key) {
   box.querySelectorAll('button').forEach(b => b.onclick = () => { tick(); opts[key] = +b.dataset.v; sync(); saveOpts(); });
   sync();
 }
+// المؤثرات قبل التسجيل
+function syncFx() {
+  document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', !!opts.fx[b.dataset.k]));
+  [['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pFrame', 'frame', String]].forEach(([id, k, cv]) =>
+    document.querySelectorAll(id + ' button').forEach(b => b.classList.toggle('on', cv(b.dataset.v) === opts.fx[k])));
+}
+document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { tick(); opts.fx[b.dataset.k] = !opts.fx[b.dataset.k]; saveOpts(); syncFx(); });
+[['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pFrame', 'frame', String]].forEach(([id, k, cv]) =>
+  document.querySelectorAll(id + ' button').forEach(b => b.onclick = () => { tick(); opts.fx[k] = cv(b.dataset.v); saveOpts(); syncFx(); }));
+syncFx();
+$('#ver').textContent = appVersion ? 'v' + appVersion : '';
 bindSeg('#oCd', 'countdown'); bindSeg('#oQ', 'quality'); bindSeg('#oFps', 'fps');
 $('#oMic').checked = opts.mic; $('#oBubble').checked = opts.bubble;
 $('#oMic').onchange = () => { opts.mic = $('#oMic').checked; saveOpts(); };

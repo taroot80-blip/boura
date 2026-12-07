@@ -20,11 +20,11 @@
     return {
       aspect: portrait ? '9:16' : '16:9', bg: 0, padding: 0.08, radius: 40, shadow: 0.6, frame: 'dark',
       zoom: { auto: true, scale: 1.9, trans: 0.7, follow: true },
-      taps: { show: true, color: '#F2C14E', size: 1 },
+      taps: { show: true, color: '#F2C14E', size: 1, style: 'ripple' },
+      fx: { motion3d: false, angle: 12, blur: true, spot: 'off', spotSize: 0.2, spotDim: 0.55 },
       segments: [], trim: { start: 0, end: dur }, exportRes: 1080
     };
   }
-
   function autoSegments(ev, s, dur) {
     const ts = (ev.touches || []).filter(c => c.t >= 0 && c.t <= dur).sort((a, b) => a.t - b.t);
     const groups = []; let g = null;
@@ -42,10 +42,11 @@
     return out.filter(x => x.end - x.start >= 1.2);
   }
 
+
   // مسار الكاميرا محسوب مسبقًا لكل إطار
   function buildPath(ev, s, dur) {
     const n = Math.ceil(dur * FPS) + 2;
-    const P = { n, cx: new Float32Array(n), cy: new Float32Array(n), cs: new Float32Array(n) };
+    const P = { n, cx: new Float32Array(n), cy: new Float32Array(n), cs: new Float32Array(n), w: new Float32Array(n) };
     const segs = s.segments.slice().sort((a, b) => a.start - b.start);
     const ts = (ev.touches || []).slice().sort((a, b) => a.t - b.t);
     const T = clamp(s.zoom.trans, 0.25, 1.6), dt = 1 / FPS, k = 1 - Math.exp(-dt * 4.2);
@@ -64,16 +65,14 @@
       let tx = cx, ty = cy;
       if (seg) {
         tx = seg.fx; ty = seg.fy;
-        // آخر لمسة داخل المقطع
         if (s.zoom.follow) for (let j = ti - 1; j >= 0 && ts[j].t >= seg.start - 0.6; j--) { if (ts[j].t <= t) { tx = ts[j].x; ty = ts[j].y; break; } }
       }
       if (w < 0.02) { cx = tx; cy = ty; } else { cx += (tx - cx) * k; cy += (ty - cy) * k; }
       const hx = 0.5 / z, hy = 0.5 / z;
-      P.cs[i] = z; P.cx[i] = clamp(cx, hx, 1 - hx); P.cy[i] = clamp(cy, hy, 1 - hy);
+      P.cs[i] = z; P.w[i] = w; P.cx[i] = clamp(cx, hx, 1 - hx); P.cy[i] = clamp(cy, hy, 1 - hy);
     }
     return P;
   }
-
   const bgCache = { k: '', c: null };
   function background(ctx, W, H, s) {
     const key = W + 'x' + H + ':' + s.bg;
@@ -103,57 +102,108 @@
     let W, H; if (a <= b) { W = res; H = Math.round(res * b / a); } else { H = res; W = Math.round(res * a / b); }
     return { W: W - W % 2, H: H - H % 2 };
   }
+  // أثر اللمسة بأنواعه
+  function tapFx(c, x, y, d, base, style, color, sc) {
+    if (d < 0) { const a = 1 + d / 0.18; c.beginPath(); c.arc(x, y, base * (1.15 - .15 * a), 0, Math.PI * 2); c.fillStyle = hexA(color, .35 * a); c.fill(); return; }
+    const k = d / 0.7, e = 1 - Math.pow(1 - k, 3);
+    if (d < 0.22) { c.beginPath(); c.arc(x, y, base * .9, 0, Math.PI * 2); c.fillStyle = hexA(color, .55 * (1 - d / 0.22)); c.fill(); c.lineWidth = 3 * sc; c.strokeStyle = hexA('#ffffff', .9 * (1 - d / .22)); c.stroke(); }
+    if (style === 'pulse') { c.beginPath(); c.arc(x, y, base * (.6 + 1.4 * e), 0, Math.PI * 2); c.fillStyle = hexA(color, .4 * (1 - k)); c.fill(); return; }
+    if (style === 'double') {
+      for (const off of [0, .16]) { const kk = clamp((d - off) / .5, 0, 1); if (kk <= 0 || kk >= 1) continue; const ee = 1 - Math.pow(1 - kk, 3);
+        c.beginPath(); c.arc(x, y, base * (.5 + 1.7 * ee), 0, Math.PI * 2); c.lineWidth = Math.max(2, 5 * sc * (1 - kk)); c.strokeStyle = hexA(color, 1 - kk); c.stroke(); }
+      return;
+    }
+    if (style === 'burst') {
+      c.save(); c.translate(x, y); c.lineCap = 'round'; c.strokeStyle = hexA(color, 1 - k); c.lineWidth = Math.max(2, 5 * sc * (1 - k));
+      for (let r = 0; r < 8; r++) { const an = r * Math.PI / 4; c.beginPath(); c.moveTo(Math.cos(an) * base * (.7 + e), Math.sin(an) * base * (.7 + e)); c.lineTo(Math.cos(an) * base * (1.2 + 1.3 * e), Math.sin(an) * base * (1.2 + 1.3 * e)); c.stroke(); }
+      c.restore(); return;
+    }
+    c.beginPath(); c.arc(x, y, base * (.6 + 1.6 * e), 0, Math.PI * 2);
+    c.lineWidth = Math.max(2, 6 * sc * (1 - k)); c.strokeStyle = hexA(color, 1 - k); c.stroke();
+  }
+
+  let off = null, offC = null;
+  function offscreen(w, h) { if (!off) { off = document.createElement('canvas'); offC = off.getContext('2d'); } if (off.width !== w || off.height !== h) { off.width = w; off.height = h; } offC.clearRect(0, 0, w, h); return offC; }
+
+  // الهاتف كاملًا (الإطار والشاشة واللمسات) في إحداثيات محلية تبدأ من (0,0)
+  function drawPhone(c, ox, oy, fw, fh, bez, rad, t, o) {
+    const { video, ev, s, P } = o, sc = o.sc;
+    const vw = video.videoWidth || ev.videoW || 1080, vh = video.videoHeight || ev.videoH || 2400;
+    const i = clamp(Math.round(t * FPS), 0, P.n - 1), z = P.cs[i], cx = P.cx[i], cy = P.cy[i];
+    const sw = vw / z, sh = vh / z, sx = cx * vw - sw / 2, sy = cy * vh - sh / 2;
+    const fx = ox + bez, fy = oy + bez;
+    if (bez) {
+      const fc = { dark: ['#2a2f2c', '#0c0e0d'], light: ['#ffffff', '#dfe5e1'], gold: ['#f2d38a', '#a87a2a'] }[s.frame] || ['#222', '#000'];
+      const lg = c.createLinearGradient(ox, oy, ox + fw + bez * 2, oy + fh + bez * 2); lg.addColorStop(0, fc[0]); lg.addColorStop(1, fc[1]);
+      rr(c, ox, oy, fw + bez * 2, fh + bez * 2, rad + bez); c.fillStyle = lg; c.fill();
+      c.save(); rr(c, ox + 1.5, oy + 1.5, fw + bez * 2 - 3, fh + bez * 2 - 3, rad + bez - 1.5); c.strokeStyle = s.frame === 'light' ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.18)'; c.lineWidth = 2 * sc; c.stroke(); c.restore();
+    }
+    c.save(); rr(c, fx, fy, fw, fh, rad); c.clip();
+    c.fillStyle = '#000'; c.fillRect(fx, fy, fw, fh);
+    c.imageSmoothingQuality = 'high';
+    if (video.readyState >= 2) {
+      // تمويه الحركة: مزج موضع سابق للكاميرا مع الحالي أثناء التكبير والتنقل
+      const j = Math.max(0, i - 3), zj = P.cs[j];
+      const mv = Math.abs(zj - z) / z + Math.abs(P.cx[j] - cx) * z + Math.abs(P.cy[j] - cy) * z;
+      const bl = s.fx && s.fx.blur ? clamp(mv * 5, 0, .5) : 0;
+      if (bl > .03) {
+        const swj = vw / zj, shj = vh / zj;
+        c.drawImage(video, P.cx[j] * vw - swj / 2, P.cy[j] * vh - shj / 2, swj, shj, fx, fy, fw, fh);
+        c.globalAlpha = 1 - bl;
+      }
+      c.drawImage(video, sx, sy, sw, sh, fx, fy, fw, fh); c.globalAlpha = 1;
+    }
+    const toX = nx => fx + ((nx * vw - sx) / sw) * fw, toY = ny => fy + ((ny * vh - sy) / sh) * fh;
+    // بقعة الضوء حول آخر لمسة
+    if (s.fx && s.fx.spot !== 'off') {
+      const amt = s.fx.spot === 'always' ? 1 : P.w[i];
+      let last = null; for (const c2 of ev.touches || []) { if (c2.t <= t + .1) last = c2; else break; }
+      if (amt > .01 && last && t - last.t < 3) {
+        const x = toX(last.x), y = toY(last.y), R = fh * s.fx.spotSize * Math.sqrt(z) / 1.2;
+        const g = c.createRadialGradient(x, y, R * .7, x, y, R * 1.4); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${s.fx.spotDim * amt})`);
+        c.fillStyle = g; c.fillRect(fx, fy, fw, fh);
+      }
+    }
+    if (s.taps.show) {
+      const base = 34 * sc * s.taps.size * Math.sqrt(z);
+      for (const tc of ev.touches || []) { const d = t - tc.t; if (d < -0.18 || d > 0.7) continue; tapFx(c, toX(tc.x), toY(tc.y), d, base, s.taps.style || 'ripple', s.taps.color, sc); }
+    }
+    c.restore();
+    if (bez) { c.beginPath(); c.arc(fx + fw / 2, fy + 22 * sc, 9 * sc, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.85)'; c.fill(); }
+    return i;
+  }
 
   function draw(ctx, W, H, t, o) {
     const { video, ev, s, P } = o;
     const vw = video.videoWidth || ev.videoW || 1080, vh = video.videoHeight || ev.videoH || 2400;
     background(ctx, W, H, s);
-    const sc = Math.min(W, H) / 1080;
+    const sc = Math.min(W, H) / 1080; o.sc = sc;
     const bez = s.frame === 'none' ? 0 : 16 * sc;
     const pad = Math.min(W, H) * s.padding + bez;
     const aw = W - pad * 2, ah = H - pad * 2, ar = vw / vh;
     let fw = aw, fh = aw / ar; if (fh > ah) { fh = ah; fw = ah * ar; }
+    fw = Math.round(fw); fh = Math.round(fh);
     const fx = (W - fw) / 2, fy = (H - fh) / 2;
     const rad = (s.frame === 'none' ? s.radius : Math.max(s.radius, 46)) * sc;
-    const i = clamp(Math.round(t * FPS), 0, P.n - 1), z = P.cs[i], cx = P.cx[i], cy = P.cy[i];
-    const sw = vw / z, sh = vh / z, sx = cx * vw - sw / 2, sy = cy * vh - sh / 2;
-
-    // الإطار والظل
-    ctx.save();
-    if (s.shadow > 0) { ctx.shadowColor = `rgba(0,0,0,${.25 + s.shadow * .35})`; ctx.shadowBlur = 80 * s.shadow * sc; ctx.shadowOffsetY = 26 * s.shadow * sc; }
-    if (bez) {
-      const fc = { dark: ['#2a2f2c', '#0c0e0d'], light: ['#ffffff', '#dfe5e1'], gold: ['#f2d38a', '#a87a2a'] }[s.frame] || ['#222', '#000'];
-      const lg = ctx.createLinearGradient(fx - bez, fy - bez, fx + fw + bez, fy + fh + bez); lg.addColorStop(0, fc[0]); lg.addColorStop(1, fc[1]);
-      rr(ctx, fx - bez, fy - bez, fw + bez * 2, fh + bez * 2, rad + bez); ctx.fillStyle = lg; ctx.fill();
-    } else { rr(ctx, fx, fy, fw, fh, rad); ctx.fillStyle = '#000'; ctx.fill(); }
-    ctx.restore();
-    if (bez) { // لمعة حافة الإطار
-      ctx.save(); rr(ctx, fx - bez + 1.5, fy - bez + 1.5, fw + bez * 2 - 3, fh + bez * 2 - 3, rad + bez - 1.5);
-      ctx.strokeStyle = s.frame === 'light' ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.18)'; ctx.lineWidth = 2 * sc; ctx.stroke(); ctx.restore();
+    const i = clamp(Math.round(t * FPS), 0, P.n - 1);
+    const ang = s.fx && s.fx.motion3d ? s.fx.angle * Math.PI / 180 * P.w[i] : 0;
+    const PW = fw + bez * 2, PH = fh + bez * 2, px = fx - bez, py = fy - bez;
+    const shadow = c => { if (s.shadow > 0) { c.shadowColor = `rgba(0,0,0,${.25 + s.shadow * .35})`; c.shadowBlur = 80 * s.shadow * sc; c.shadowOffsetY = 26 * s.shadow * sc; } };
+    if (Math.abs(ang) < .002) {
+      ctx.save(); shadow(ctx); rr(ctx, px, py, PW, PH, rad + bez); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+      drawPhone(ctx, px, py, fw, fh, bez, rad, t, o);
+      return;
     }
-    ctx.save(); rr(ctx, fx, fy, fw, fh, rad); ctx.clip();
-    ctx.imageSmoothingQuality = 'high';
-    if (video.readyState >= 2) ctx.drawImage(video, sx, sy, sw, sh, fx, fy, fw, fh); else { ctx.fillStyle = '#000'; ctx.fillRect(fx, fy, fw, fh); }
-
-    // دوائر اللمس
-    if (s.taps.show) {
-      const toX = nx => fx + ((nx * vw - sx) / sw) * fw, toY = ny => fy + ((ny * vh - sy) / sh) * fh;
-      const base = 34 * sc * s.taps.size * Math.sqrt(z) * (fw / 1080 / sc > 0 ? 1 : 1);
-      for (const c of ev.touches || []) {
-        const d = t - c.t; if (d < -0.18 || d > 0.7) continue;
-        const x = toX(c.x), y = toY(c.y);
-        if (d < 0) { // الإصبع يقترب
-          const a = 1 + d / 0.18; ctx.beginPath(); ctx.arc(x, y, base * (1.15 - .15 * a), 0, Math.PI * 2); ctx.fillStyle = hexA(s.taps.color, .35 * a); ctx.fill(); continue;
-        }
-        const k = d / 0.7, e = 1 - Math.pow(1 - k, 3);
-        if (d < 0.22) { ctx.beginPath(); ctx.arc(x, y, base * .9, 0, Math.PI * 2); ctx.fillStyle = hexA(s.taps.color, .55 * (1 - d / 0.22)); ctx.fill(); ctx.lineWidth = 3 * sc; ctx.strokeStyle = hexA('#ffffff', .9 * (1 - d / .22)); ctx.stroke(); }
-        ctx.beginPath(); ctx.arc(x, y, base * (.6 + 1.6 * e), 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(2, 6 * sc * (1 - k)); ctx.strokeStyle = hexA(s.taps.color, 1 - k); ctx.stroke();
-      }
-    }
-    ctx.restore();
-    if (bez) { // نتوء الكاميرا الأمامية
-      ctx.save(); ctx.beginPath(); ctx.arc(W / 2, fy + 22 * sc, 9 * sc, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fill(); ctx.restore();
+    // حركة ثلاثية الأبعاد: ميلان منظوري نحو مكان التركيز
+    const c2 = offscreen(Math.ceil(PW), Math.ceil(PH));
+    drawPhone(c2, 0, 0, fw, fh, bez, rad, t, o);
+    const th = ang * (P.cx[i] >= .5 ? 1 : -1), D = PW * 1.8, N = 90, shrink = 1 - .1 * P.w[i], cy = py + PH / 2;
+    const proj = x => { const u = x - PW / 2, k = D / (D + u * Math.sin(th)) * shrink; return { x: px + PW / 2 + u * Math.cos(th) * k, s: k }; };
+    const L = proj(0), R = proj(PW);
+    ctx.save(); shadow(ctx); ctx.beginPath(); ctx.moveTo(L.x, cy - PH / 2 * L.s); ctx.lineTo(R.x, cy - PH / 2 * R.s); ctx.lineTo(R.x, cy + PH / 2 * R.s); ctx.lineTo(L.x, cy + PH / 2 * L.s); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fill(); ctx.restore();
+    for (let k = 0; k < N; k++) {
+      const x0 = k * PW / N, x1 = (k + 1) * PW / N, a = proj(x0), b = proj(x1), sm = (a.s + b.s) / 2;
+      ctx.drawImage(off, x0, 0, x1 - x0, PH, a.x, cy - PH / 2 * sm, b.x - a.x + .6, PH * sm);
     }
   }
 

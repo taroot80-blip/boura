@@ -54,7 +54,15 @@
     noTouches: ['لم تُلتقط لمسات في هذا التسجيل (تتبّع اللمسات كان مطفأ). أضف التكبير يدويًا.', 'No taps were captured (tap tracking was off). Add zooms manually.'],
     expT: ['صدّر الفيديو', 'Export video'], expRes: ['الدقة', 'Resolution'], expGo: ['ابدأ التصدير', 'Start export'],
     expInfo: ['يُصدَّر بسرعة التشغيل العادية؛ أبقِ الشاشة مفتوحة حتى ينتهي.', 'Exports in real time — keep the screen on until it finishes.'],
-    exporting: ['يصدّر…', 'Exporting…'], saving: ['يحفظ في المعرض…', 'Saving to gallery…'],
+    exporting: ['يصدّر…', 'Exporting…'],
+    fxT: ['المؤثرات في الفيديو', 'Video effects'], fxD: ['اختر قبل التسجيل، ويمكن تعديلها بعده', 'Pick before recording; edit later'],
+    cAuto: ['تكبير تلقائي', 'Auto-zoom'], cFollow: ['تتبّع اللمسات', 'Follow taps'], cTaps: ['دوائر اللمس', 'Tap ripples'], c3d: ['حركة ثلاثية الأبعاد', '3D motion'],
+    cBlur: ['تمويه الحركة', 'Motion blur'], cSpot: ['بقعة الضوء', 'Spotlight'], cShadow: ['ظل', 'Shadow'],
+    lZoom: ['درجة التكبير', 'Zoom'], lSpeed: ['سرعة الانتقال', 'Speed'], fast: ['سريع', 'Fast'], mid: ['متوسط', 'Medium'], calm: ['هادئ', 'Calm'],
+    lTap: ['أثر اللمسة', 'Tap effect'], sRipple: ['دوائر', 'Ripple'], sDouble: ['موجتان', 'Double'], sPulse: ['نبضة', 'Pulse'], sBurst: ['شرارة', 'Burst'],
+    tFx: ['المؤثرات', 'Effects'], angle: ['زاوية الميلان', 'Tilt angle'], spotOff: ['بلا', 'Off'], spotZoom: ['أثناء التكبير', 'While zoomed'], spotAlways: ['دائمًا', 'Always'],
+    spotSize: ['حجم البقعة', 'Spot size'], theme: ['اللوحة', 'Theme'], version: ['الإصدار', 'Version'],
+    thTasweeq: ['التسويقي', 'Marketing'], thGold: ['الذهبي', 'Gold'], thDark: ['الداكن', 'Dark'], thLight: ['الفاتح', 'Light'], saving: ['يحفظ في المعرض…', 'Saving to gallery…'],
     saved: ['حُفظ في المعرض: الأفلام/Boura ✓', 'Saved to Movies/Boura ✓'], share: ['شارك', 'Share'], open: ['افتح', 'Open'], done: ['تمّ', 'Done'],
     cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
   };
@@ -71,7 +79,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.2.0', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },
@@ -83,6 +91,27 @@
   }
   const st = JSON.parse(Boura.state());
   applyLang(st.lang);
+  // اللوحات الأربع والخطوط
+  const THEMES = ['tasweeq', 'gold', 'dark', 'light'], TN = { tasweeq: 'thTasweeq', gold: 'thGold', dark: 'thDark', light: 'thLight' };
+  const FONTS = [['tajawal', 'تجوال', 'Tajawal'], ['cairo', 'القاهرة', 'Cairo'], ['almarai', 'المراعي', 'Almarai'], ['changa', 'شانغا', 'Changa'], ['amiri', 'أميري', 'Amiri'], ['noto', 'النسخ', 'Noto Naskh Arabic'], ['el', 'المسيري', 'El Messiri'], ['markazi', 'مركزي', 'Markazi Text']];
+  let theme = localStorage.theme || 'tasweeq', font = localStorage.font || 'tajawal';
+  const applyLook = () => {
+    document.documentElement.dataset.theme = theme; document.documentElement.dataset.font = font;
+    document.querySelectorAll('[data-themename]').forEach(e => e.textContent = T(TN[theme]));
+    document.querySelectorAll('[data-fontname]').forEach(e => e.textContent = (FONTS.find(f => f[0] === font) || FONTS[0])[1]);
+  };
+  window.cycleTheme = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; localStorage.theme = theme; applyLook(); try { Boura.vibrate(12); } catch {} };
+  window.openFonts = () => {
+    document.querySelectorAll('.fontMenu').forEach(m => m.remove());
+    const m = document.createElement('div'); m.className = 'fontMenu';
+    m.innerHTML = FONTS.map(f => `<button data-f="${f[0]}" class="${f[0] === font ? 'on' : ''}" style="font-family:'${f[2]}'"><span>${f[1]} — بؤرة</span><small>${f[2]}</small></button>`).join('');
+    document.body.appendChild(m);
+    const prev = window.onBack; window.onBack = () => { m.remove(); window.onBack = prev; return true; };
+    m.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); font = b.dataset.f; localStorage.font = font; applyLook(); m.remove(); window.onBack = prev; });
+    setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target)) { m.remove(); window.onBack = prev; document.removeEventListener('click', cl); } }), 0);
+  };
+  applyLook(); document.addEventListener('DOMContentLoaded', applyLook);
+  window.appVersion = st.version || '';
 
   window.toast = (m, bad) => { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3800); };
   window.setInsets = (t, b) => { document.documentElement.style.setProperty('--top', t + 'px'); document.documentElement.style.setProperty('--bot', b + 'px'); };

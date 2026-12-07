@@ -1,0 +1,35 @@
+name: Build Windows
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/build-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund
+      - name: ffmpeg لتحويل الفيديو
+        shell: bash
+        run: cp node_modules/ffmpeg-static/ffmpeg.exe build/ffmpeg.exe && ls -la build
+      - name: بناء ملف التثبيت
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: نشر الملف
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release delete windows --yes --cleanup-tag 2>/dev/null || true
+          gh release create windows dist/Boura-Setup-*.exe --title "بؤرة لويندوز — أحدث نسخة" \
+            --notes "نزّل ملف Boura-Setup ثم شغّله. إن ظهرت شاشة ويندوز الزرقاء اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»."

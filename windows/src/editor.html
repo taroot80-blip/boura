@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob: mediastream:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:; media-src 'self' file: blob:">
+<title>بؤرة — المحرر</title>
+<link rel="stylesheet" href="base.css">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<div class="scene"><div class="laser l1"></div></div>
+<div class="ed">
+  <header class="top">
+    <button class="btn sm ghost" id="back">→ التسجيلات</button>
+    <div class="ttl"><b id="pname">…</b><small class="dim" id="pinfo"></small></div>
+    <div class="sp"></div>
+    <button class="btn sm ghost fontBtn" title="اختر الخط"><b>خ</b><span>القاهرة</span></button>
+    <button class="btn sm ghost themeBtn" title="بدّل لوحة العرض"><i></i><span>الذهبي</span></button>
+    <button class="btn sm ghost" id="undo" title="تراجع (Ctrl+Z)" disabled>↶ تراجع</button>
+    <button class="btn sm ghost" id="folder">📁 المجلد</button>
+    <button class="btn primary shine" id="exportBtn">⤓ صدّر الفيديو</button>
+  </header>
+
+  <section class="stage">
+    <div class="canvasWrap" id="cw"><canvas id="cv"></canvas><div class="loading" id="loading"><div class="spin"></div>جارٍ تحميل التسجيل…</div></div>
+    <div class="transport" dir="ltr">
+      <button class="btn icon sm" id="toStart" title="إلى البداية">⏮</button>
+      <button class="btn icon primary" id="play" title="تشغيل/إيقاف (مسافة)">▶</button>
+      <span id="time" class="tm">0:00.0 / 0:00.0</span>
+      <span class="sp"></span>
+      <button class="btn sm" id="addZoom" title="أضف تكبيرًا عند المؤشر (Z)">＋ تكبير هنا</button>
+    </div>
+  </section>
+
+  <aside class="panel card">
+    <nav class="tabs" role="tablist">
+      <button data-tab="zoom" class="on">التكبير</button>
+      <button data-tab="cursor">المؤشر</button>
+      <button data-tab="fx">المؤثرات</button>
+      <button data-tab="bg">الخلفية</button>
+      <button data-tab="cam">الكاميرا</button>
+    </nav>
+    <div class="tabBody">
+      <div class="tab" id="tab-zoom">
+        <div class="field row2"><div><b>تكبير تلقائي</b><small>يُنشأ من نقراتك</small></div><label class="switch"><input type="checkbox" id="zAuto"><span></span></label></div>
+        <div class="field"><label>درجة التكبير <output id="zScaleO"></output></label><input type="range" id="zScale" min="1.2" max="3.5" step="0.1"></div>
+        <div class="field"><label>سرعة الانتقال <output id="zTransO"></output></label><input type="range" id="zTrans" min="0.3" max="1.5" step="0.05"></div>
+        <div class="field row2"><div><b>تتبّع المؤشر</b><small>الكاميرا تلحق الفأرة أثناء التكبير</small></div><label class="switch"><input type="checkbox" id="zFollow"><span></span></label></div>
+        <button class="btn sm" id="regen">↻ أعد توليد التكبير من النقرات</button>
+        <div class="segBox" id="segBox"></div>
+      </div>
+      <div class="tab" id="tab-cursor" hidden>
+        <div class="field row2"><div><b>أظهر المؤشر</b></div><label class="switch"><input type="checkbox" id="cShow"><span></span></label></div>
+        <div class="field"><label>الشكل</label><div class="opts grid3" id="cStyle"><button data-v="light">سهم أبيض</button><button data-v="dark">سهم أسود</button><button data-v="gold">سهم ذهبي</button><button data-v="dot">نقطة</button><button data-v="ring">حلقة</button></div></div>
+        <div class="field"><label>الحجم <output id="cSizeO"></output></label><input type="range" id="cSize" min="0.8" max="3.5" step="0.1"></div>
+        <div class="field"><label>نعومة الحركة <output id="cSmoothO"></output></label><input type="range" id="cSmooth" min="0" max="1" step="0.05"></div>
+        <div class="field"><label>أثر النقر</label><div class="opts grid3" id="cClick"><button data-v="ripple">دوائر</button><button data-v="double">موجتان</button><button data-v="pulse">نبضة</button><button data-v="burst">شرارة</button><button data-v="none">بلا</button></div></div>
+        <div class="field"><label>لون أثر النقر</label><div class="swatches" id="cClickColor"></div></div>
+        <div class="field row2"><div><b>هالة حول المؤشر</b></div><label class="switch"><input type="checkbox" id="cHalo"><span></span></label></div>
+        <div class="field"><label>لون الهالة</label><div class="swatches" id="cHaloColor"></div></div>
+        <div class="field row2"><div><b>إخفاء المؤشر الساكن</b><small>يختفي بعد ثانيتين بلا حركة</small></div><label class="switch"><input type="checkbox" id="cIdle"><span></span></label></div>
+        <div class="field row2"><div><b>صوت النقر</b><small>نقرة خفيفة مسموعة عند كل نقرة</small></div><label class="switch"><input type="checkbox" id="cSound"><span></span></label></div>
+        <div class="field row2"><div><b>إظهار الاختصارات</b><small>مثل Ctrl + C أسفل الفيديو</small></div><label class="switch"><input type="checkbox" id="kShow"><span></span></label></div>
+      </div>
+      <div class="tab" id="tab-fx" hidden>
+        <div class="field row2"><div><b>حركة ثلاثية الأبعاد</b><small>يميل الإطار نحو مكان التركيز أثناء التكبير</small></div><label class="switch"><input type="checkbox" id="fx3d"><span></span></label></div>
+        <div class="field"><label>زاوية الميلان <output id="fxAngO"></output></label><input type="range" id="fxAng" min="4" max="25" step="1"></div>
+        <div class="field row2"><div><b>تمويه حركة الكاميرا</b><small>أثناء التكبير والتنقل</small></div><label class="switch"><input type="checkbox" id="fxBlurCam"><span></span></label></div>
+        <div class="field row2"><div><b>تمويه حركة المؤشر</b><small>ذيل خفيف حين يسرع المؤشر</small></div><label class="switch"><input type="checkbox" id="fxBlurCur"><span></span></label></div>
+        <div class="field"><label>بقعة الضوء حول المؤشر</label><div class="opts" id="fxSpot"><button data-v="off">بلا</button><button data-v="zoom">أثناء التكبير</button><button data-v="always">دائمًا</button></div></div>
+        <div class="field"><label>حجم البقعة <output id="fxSpotSizeO"></output></label><input type="range" id="fxSpotSize" min="0.08" max="0.45" step="0.01"></div>
+        <div class="field"><label>تعتيم ما حولها <output id="fxSpotDimO"></output></label><input type="range" id="fxSpotDim" min="0.2" max="0.85" step="0.05"></div>
+      </div>
+      <div class="tab" id="tab-bg" hidden>
+        <div class="field"><label>الخلفية</label><div class="bgGrid" id="bgGrid"></div></div>
+        <div class="field"><label>لون واحد</label><div class="row2"><input type="color" id="bgColor"><button class="btn sm" id="bgColorUse">استعمل هذا اللون</button></div></div>
+        <div class="field"><label>الهامش <output id="padO"></output></label><input type="range" id="pad" min="0" max="0.2" step="0.005"></div>
+        <div class="field"><label>استدارة الزوايا <output id="radO"></output></label><input type="range" id="rad" min="0" max="48" step="1"></div>
+        <div class="field"><label>الظل <output id="shO"></output></label><input type="range" id="sh" min="0" max="1" step="0.05"></div>
+        <div class="field"><label>أبعاد الفيديو</label><div class="opts" id="aspect"><button data-v="16:9">16:9</button><button data-v="9:16">9:16</button><button data-v="1:1">1:1</button><button data-v="4:3">4:3</button><button data-v="source">الأصل</button></div></div>
+      </div>
+      <div class="tab" id="tab-cam" hidden>
+        <div id="noCam" class="empty" hidden>لم تُسجَّل كاميرا في هذا الفيديو. شغّل «كاميرا الوجه» قبل التسجيل القادم.</div>
+        <div id="camCtl">
+          <div class="field row2"><div><b>أظهر الكاميرا</b></div><label class="switch"><input type="checkbox" id="camShow"><span></span></label></div>
+          <div class="field"><label>الشكل</label><div class="opts" id="camShape"><button data-v="circle">دائرة</button><button data-v="rounded">مربع مستدير</button></div></div>
+          <div class="field"><label>الحجم <output id="camSizeO"></output></label><input type="range" id="camSize" min="0.12" max="0.45" step="0.01"></div>
+          <div class="field"><label>المكان</label><div class="opts grid2" id="camPos"><button data-v="tr">أعلى اليمين</button><button data-v="tl">أعلى اليسار</button><button data-v="br">أسفل اليمين</button><button data-v="bl">أسفل اليسار</button></div></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="tl card" dir="ltr">
+    <div class="tlHead" dir="rtl"><b>الخط الزمني</b><small class="dim">اسحب حواف التكبير لتغيير مدته · اسحب المقبضين الذهبيين للقص · Delete يحذف المحدد</small></div>
+    <div class="tlBody" id="tl">
+      <div class="ruler" id="ruler"></div>
+      <div class="lane clicks" id="laneClicks"><span class="lname">النقرات</span></div>
+      <div class="lane zooms" id="laneZoom"><span class="lname">التكبير</span></div>
+      <div class="trimShade l" id="shadeL"></div><div class="trimShade r" id="shadeR"></div>
+      <div class="trimH l" id="trimL" title="بداية الفيديو"></div><div class="trimH r" id="trimR" title="نهاية الفيديو"></div>
+      <div class="playhead" id="ph"><i></i></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="exportModal" hidden>
+  <div class="mcard card">
+    <h2>صدّر الفيديو</h2>
+    <div class="field"><label>الصيغة</label><div class="fmtGrid" id="fmt"></div></div>
+    <div class="field"><label>الجودة والحجم</label><div class="opts" id="qual"><button data-v="high">عالية</button><button data-v="mid">متوازنة</button><button data-v="small">حجم صغير</button></div></div>
+    <div class="field"><label>الدقة</label><div class="opts" id="res"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="1440">1440p</button><button data-v="2160">4K</button></div></div>
+    <p class="dim small" id="expInfo"></p>
+    <div class="prog" id="prog" hidden><div class="bar"><i id="progBar"></i></div><span id="progTxt">٠٪</span></div>
+    <div class="mact"><button class="btn ghost" id="expCancel">إلغاء</button><button class="btn primary" id="expGo">ابدأ التصدير</button></div>
+  </div>
+</div>
+
+<video id="vid" preload="auto" playsinline hidden></video>
+<video id="camv" preload="auto" playsinline muted hidden></video>
+<script src="engine.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

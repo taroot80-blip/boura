@@ -85,3 +85,20 @@ input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-rad
 .fmtGrid button em{font-style:normal;font-size:10px;font-weight:700;color:var(--onGold);background:var(--gold);border-radius:99px;padding:0 6px;margin-top:2px}
 .fmtGrid button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;background:var(--hover)}
 .fmtGrid button:active{transform:scale(.96)}
+
+/* مؤشر تقدّم التصدير */
+.rp{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--field);border:1px solid var(--line);animation:pop .3s var(--ease-out)}
+.rpTop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.rpTop b{font-size:34px;font-weight:800;color:var(--gold);line-height:1}
+.rpTop span{font-size:14px;font-weight:600;color:var(--text);text-align:end}
+.rp .bar{position:relative;height:14px;border-radius:14px;background:var(--track);overflow:hidden}
+.rp .bar i{position:relative;display:block;height:100%;width:0;border-radius:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));box-shadow:0 0 14px var(--gold);transition:width .25s linear;overflow:hidden}
+.rp .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);animation:rpShine 1.3s linear infinite}
+@keyframes rpShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.rpSteps{display:flex;gap:6px}
+.rpSteps span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:5px 4px;border-radius:9px;border:1px solid var(--line);color:var(--dim);transition:background-color .3s,color .3s,border-color .3s}
+.rpSteps span.on{background:var(--gold);border-color:var(--gold);color:var(--onGold)}
+.rpSteps span.done{color:var(--gold);border-color:var(--line2)}
+.rpSteps span.done::before{content:"✓ "}
+.rpMeta{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.rpMeta b{color:var(--text)}

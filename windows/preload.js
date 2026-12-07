@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('bu2ra', {
   exportVideo: o => ipcRenderer.invoke('export-video', o),
   reveal: f => ipcRenderer.invoke('reveal', f),
   toolbarCmd: c => ipcRenderer.send('toolbar-cmd', c),
+  setProgress: p => ipcRenderer.send('set-progress', p),
   previewTarget: src => ipcRenderer.send('preview-target', src),
   setPendingSource: id => ipcRenderer.sendSync('set-pending-source', id),
   on: (ch, fn) => { const h = (_e, ...a) => fn(...a); ipcRenderer.on(ch, h); return () => ipcRenderer.removeListener(ch, h); }

@@ -340,7 +340,7 @@ function openExport() {
   $$('#fmt button').forEach(b => b.onclick = () => { expFmt = b.dataset.v; syncE(); });
   $$('#res button').forEach(b => b.onclick = () => { expRes = +b.dataset.v; syncE(); });
   $$('#qual button').forEach(b => b.onclick = () => { expQ = b.dataset.v; syncE(); });
-  syncE(); $('#prog').hidden = true; $('#expGo').disabled = false; $('#fmt').parentElement.hidden = $('#res').parentElement.hidden = $('#qual').parentElement.hidden = false;
+  syncE(); $('#prog').hidden = true; $('#expGo').disabled = false; $('#expGo').hidden = false; $('#expCancel').textContent = 'إلغاء'; $('#fmt').parentElement.hidden = $('#res').parentElement.hidden = $('#qual').parentElement.hidden = false;
   $('#exportModal').hidden = false;
   $('#expCancel').onclick = () => { if (exporting) { expCancel = true; } else $('#exportModal').hidden = true; };
   $('#expGo').onclick = runExport;
@@ -353,9 +353,25 @@ async function runExport() {
   const { W, H } = E.outputSize(S.aspect, expRes, vid.videoWidth, vid.videoHeight);
   const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const octx = oc.getContext('2d', { alpha: false });
   exporting = true; expCancel = false;
-  $('#expGo').disabled = true; $('#prog').hidden = false; $('#fmt').parentElement.hidden = $('#res').parentElement.hidden = true;
-  const setP = (p, txt) => { $('#progBar').style.width = (p * 100) + '%'; $('#progTxt').textContent = txt || Math.round(p * 100) + '٪'; };
-  setP(0);
+  $('#expGo').disabled = true; $('#expGo').hidden = true; $('#expCancel').textContent = 'أوقف التصدير'; $('#prog').hidden = false; $('#fmt').parentElement.hidden = $('#res').parentElement.hidden = true;
+  // مؤشر التقدّم: نسبة ومرحلة ووقت منقضٍ ومتبقٍ، ويظهر أيضًا على أيقونة البرنامج في شريط المهام
+  const FNAME = { mp4: 'MP4', hevc: 'H.265', webm: 'WebM', av1: 'AV1', mov: 'MOV', gif: 'GIF', webp: 'WebP', mp3: 'MP3' }[expFmt] || 'MP4';
+  const W1 = { mp4: .75, mov: .75, mp3: .85, hevc: .5, webm: .5, gif: .55, webp: .5, av1: .35 }[expFmt] || .7; // نصيب مرحلة الرسم
+  const t0 = performance.now(); let phase = 1, phaseT0 = t0;
+  const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const steps = n => ['#st1', '#st2', '#st3'].forEach((id, k) => { $(id).classList.toggle('on', k + 1 === n); $(id).classList.toggle('done', k + 1 < n); });
+  const setP = (p, stage) => {
+    p = Math.max(0, Math.min(1, p));
+    $('#progBar').style.width = (p * 100) + '%';
+    $('#progPct').textContent = Math.round(p * 100) + '٪';
+    if (stage) $('#progStage').textContent = stage;
+    const el = (performance.now() - t0) / 1000;
+    $('#progEl').textContent = mmss(el);
+    $('#progEta').textContent = p > 0.03 && p < 1 ? mmss(el * (1 - p) / p) : (p >= 1 ? '0:00' : '—');
+    api.setProgress && api.setProgress(p >= 1 ? -1 : p);
+    document.title = p >= 1 ? 'بؤرة' : `بؤرة — يصدّر ${Math.round(p * 100)}٪`;
+  };
+  steps(1); setP(0, 'رسم المؤثرات على الفيديو…');
   vid.pause(); camv.pause();
   vid.currentTime = S.trim.start; await new Promise(r => vid.onseeked = () => { vid.onseeked = null; r(); });
   if (hasCam) { camv.currentTime = Math.max(0, S.trim.start - (ev.camOffset || 0)); }
@@ -381,7 +397,9 @@ async function runExport() {
     syncExtras(t, true); clickSounds(t);
     E.drawFrame(octx, W, H, t, { videos, cam: hasCam ? camv : null, ev, s: S, P, camOffset: ev.camOffset });
     draw(t); placePlayhead(t);
-    setP(Math.min(1, (t - S.trim.start) / len) * 0.85, Math.round(Math.min(1, (t - S.trim.start) / len) * 85) + '٪');
+    const r = Math.min(1, (t - S.trim.start) / len);
+    setP(r * W1, 'رسم المؤثرات على الفيديو…');
+    $('#progFr').textContent = `الإطار ${Math.round(r * len * fps)} من ${Math.round(len * fps)}`;
     if (t >= S.trim.end - 0.01 || vid.ended || expCancel) { finish(); return; }
     if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(onFrame); else requestAnimationFrame(onFrame);
   };
@@ -393,15 +411,21 @@ async function runExport() {
     finishing = (async () => {
       vid.pause(); camv.pause(); extras.forEach(x => x.el.pause()); gainOut.gain.value = 1; try { sfxOut.connect(actx.destination); } catch {}
       await new Promise(r => { mr.onstop = r; mr.stop(); });
-      if (expCancel) { exporting = false; $('#exportModal').hidden = true; toast('أُلغي التصدير'); return; }
-      setP(0.88, 'تحويل…');
-      const off = api.on('export-progress', s => setP(0.88 + 0.12 * Math.min(1, s / len)));
+      if (expCancel) { exporting = false; $('#exportModal').hidden = true; api.setProgress && api.setProgress(-1); document.title = 'بؤرة'; toast('أُلغي التصدير'); return; }
+      steps(2); $('#progFr').textContent = '';
+      setP(W1, 'اختر مكان حفظ الملف…');
+      const off = api.on('export-progress', s => {
+        if (s < 0) return;
+        $('#progFr').textContent = `${mmss(Math.min(s, len))} من ${mmss(len)}`;
+        setP(W1 + (1 - W1) * Math.min(1, s / len), `التحويل إلى ${FNAME}…`);
+      });
       try {
         const buf = await new Blob(chunks, { type: 'video/webm' }).arrayBuffer();
         const out = await api.exportVideo({ buf, format: expFmt, quality: expQ, defaultName: proj.name, fps, width: W });
-        setP(1, 'تمّ');
+        steps(3); setP(1, 'تمّ الحفظ ✓');
+        if (!out) api.setProgress && api.setProgress(-1);
         if (out) { toast(`حُفظ الملف ✓ — ${(out.size / 1048576).toFixed(1)} م.ب`); api.reveal(out.path); }
-      } catch (e) { toast('تعذّر التصدير: ' + e.message, true); }
+      } catch (e) { toast('تعذّر التصدير: ' + e.message, true); api.setProgress && api.setProgress(-1); document.title = 'بؤرة'; }
       off(); exporting = false; $('#exportModal').hidden = true;
     })();
   }

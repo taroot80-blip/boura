@@ -1,7 +1,7 @@
 {
   "name": "bu2ra",
   "productName": "Bu2ra",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "بؤرة — مسجّل شاشة بالتكبير التلقائي وتأثيرات المؤشر",
   "author": "Mohammad Ali Almaateeq",
   "main": "main.js",

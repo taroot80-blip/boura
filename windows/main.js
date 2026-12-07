@@ -322,6 +322,7 @@ ipcMain.handle('prepare-recording', async (_e, { source, countdown, frame }) => 
   return true;
 });
 
+ipcMain.on('set-progress', (_e, p) => { if (mainWin) mainWin.setProgressBar(p < 0 ? -1 : p); });
 ipcMain.on('get-version', e => { e.returnValue = app.getVersion(); });
 ipcMain.on('set-pending-source', (e, id) => { pendingSourceId = id; e.returnValue = true; });
 ipcMain.on('recording-started', (_e, startMs) => {
@@ -449,6 +450,7 @@ ipcMain.handle('export-video', async (e, { buf, format, quality, defaultName, fp
   const tmp = path.join(app.getPath('temp'), `bu2ra-${Date.now()}.webm`);
   fs.writeFileSync(tmp, Buffer.from(buf));
   const prog = s => e.sender.send('export-progress', s);
+  prog(0); // بدأ التحويل بعد اختيار مكان الحفظ
   try { await runFfmpeg(ffArgs(format, quality, tmp, res.filePath, fps, width), prog); }
   finally { fs.unlink(tmp, () => {}); }
   let size = 0; try { size = fs.statSync(res.filePath).size; } catch {}

@@ -56,6 +56,7 @@
     expInfo: ['يُصدَّر بسرعة التشغيل العادية؛ أبقِ الشاشة مفتوحة حتى ينتهي.', 'Exports in real time — keep the screen on until it finishes.'],
     exporting: ['يصدّر…', 'Exporting…'],
     fxT: ['المؤثرات في الفيديو', 'Video effects'],
+    step1: ['١ · رسم المؤثرات', '1 · Rendering'], step2: ['٢ · الحفظ في المعرض', '2 · Saving'], elapsed: ['المنقضي', 'Elapsed'], remain: ['المتبقي تقريبًا', 'Remaining'],
     lTapSize: ['حجم دوائر اللمس', 'Ripple size'], small: ['صغير', 'Small'], medium: ['متوسط', 'Medium'], large: ['كبير', 'Large'],
     lFmt: ['صيغة التصدير', 'Export format'], lQ: ['جودة التصدير', 'Export quality'], qHigh: ['عالية', 'High'], qMid: ['متوازنة', 'Balanced'], qSmall: ['حجم صغير', 'Small file'],
     hMp4: ['H.264 — يعمل في كل الأجهزة', 'H.264 — plays everywhere'], hHevc: ['H.265 — نحو نصف الحجم بالجودة نفسها', 'H.265 — about half the size'],
@@ -84,7 +85,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ version: '1.3.0', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.3.1', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },

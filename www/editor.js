@@ -188,7 +188,13 @@ function openExport() {
     <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('expRes')}</label><div class="seg" id="eRes"><button data-v="720" class="num">720p</button><button data-v="1080" class="num">1080p</button></div></div>
     <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('lFmt')}</label><div class="seg" id="eFmt" dir="ltr">${['mp4', 'hevc', 'webm', 'av1'].map(f => `<button data-v="${f}">${{ mp4: 'MP4', hevc: 'H.265', webm: 'WebM', av1: 'AV1' }[f]}</button>`).join('')}</div></div>
     <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('lQ')}</label><div class="seg" id="eQ"><button data-v="high">${T('qHigh')}</button><button data-v="mid">${T('qMid')}</button><button data-v="small">${T('qSmall')}</button></div></div>
-    <p id="eInfo"></p><div class="prog" id="eProg" hidden><i></i></div><p id="eSt" class="num" style="text-align:center;font-weight:700;color:var(--g2)"></p>
+    <p id="eInfo"></p>
+    <div class="rp" id="eRp" hidden>
+      <div class="rpTop"><b id="ePct" class="num">0%</b><span id="eSt"></span></div>
+      <div class="prog" id="eProg"><i></i></div>
+      <div class="rpSteps"><span id="es1">${T('step1')}</span><span id="es2">${T('step2')}</span></div>
+      <div class="rpMeta"><span>${T('elapsed')} <b id="eEl" class="num">0:00</b></span><span>${T('remain')} <b id="eEta" class="num">—</b></span><span id="eFr" class="num"></span></div>
+    </div>
     <div style="display:flex;gap:10px;margin-top:12px" id="eAct"><button class="btn gold" style="flex:1" id="eGo">${T('expGo')}</button><button class="btn mint" id="eX">${T('cancel')}</button></div>`, () => { cancelled = true; });
   const syncR = () => { sh.querySelectorAll('#eRes button').forEach(b => b.classList.toggle('on', +b.dataset.v === res));
     sh.querySelectorAll('#eFmt button').forEach(b => { b.classList.toggle('on', b.dataset.v === fmt); b.style.opacity = pickMime(b.dataset.v).native ? 1 : .45; });
@@ -217,8 +223,21 @@ function pickMime(fmt) {
 async function runExport(sh, res, fmt, q) {
   cancelled = false; exporting = true; Boura.keepScreenOn(true);
   sh.querySelector('#eGo').disabled = true; sh.querySelector('#eRes').parentElement.hidden = true;
-  const bar = sh.querySelector('#eProg'), st = sh.querySelector('#eSt'); bar.hidden = false;
-  const setP = (p, txt) => { bar.firstElementChild.style.width = (p * 100) + '%'; st.textContent = txt; };
+  // مؤشر التقدّم: نسبة ومرحلة ووقت منقضٍ ومتبقٍ
+  const bar = sh.querySelector('#eProg'), st = sh.querySelector('#eSt'); sh.querySelector('#eRp').hidden = false; sh.querySelector('#eInfo').hidden = true;
+  sh.querySelector('#eFmt').parentElement.hidden = sh.querySelector('#eQ').parentElement.hidden = true;
+  sh.querySelector('#eGo').hidden = true;
+  const t0 = performance.now(), mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const steps = n => ['#es1', '#es2'].forEach((id, k) => { sh.querySelector(id).classList.toggle('on', k + 1 === n); sh.querySelector(id).classList.toggle('done', k + 1 < n || n > 2); });
+  const setP = (p, txt) => {
+    p = Math.max(0, Math.min(1, p));
+    bar.firstElementChild.style.width = (p * 100) + '%'; st.textContent = txt;
+    sh.querySelector('#ePct').textContent = Math.round(p * 100) + '%';
+    const el = (performance.now() - t0) / 1000;
+    sh.querySelector('#eEl').textContent = mmss(el);
+    sh.querySelector('#eEta').textContent = p > .03 && p < 1 ? mmss(el * (1 - p) / p) : (p >= 1 ? '0:00' : '—');
+  };
+  steps(1);
   audio(); await actx.resume();
   const { W, H } = E.outSize(S.aspect, res, vid.videoWidth, vid.videoHeight);
   const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const octx = oc.getContext('2d', { alpha: false });
@@ -237,7 +256,8 @@ async function runExport(sh, res, fmt, q) {
   const frame = () => {
     if (done) return;
     const t = vid.currentTime; E.draw(octx, W, H, t, opt); draw(t);
-    const p = Math.min(1, (t - S.trim.start) / len); setP(p * .9, T('exporting') + ' ' + Math.round(p * 90) + '%');
+    const p = Math.min(1, (t - S.trim.start) / len); setP(p * .9, T('exporting'));
+    sh.querySelector('#eFr').textContent = `${mmss(t - S.trim.start)} / ${mmss(len)}`;
     if (t >= S.trim.end - 0.01 || vid.ended || cancelled) return finish();
     vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
   };
@@ -247,7 +267,7 @@ async function runExport(sh, res, fmt, q) {
     if (fin) return; fin = true; done = true; clearInterval(keep); vid.pause(); gOut.gain.value = 1;
     await new Promise(r => { mr.onstop = r; mr.stop(); });
     if (cancelled) { exporting = false; Boura.keepScreenOn(false); return; }
-    setP(.92, T('saving'));
+    steps(2); sh.querySelector('#eFr').textContent = ''; setP(.92, T('saving'));
     try {
       const blob = new Blob(chunks, { type: mime }), tok = Boura.exportBegin(), CH = 1 << 20;
       for (let o = 0; o < blob.size; o += CH) {
@@ -257,7 +277,7 @@ async function runExport(sh, res, fmt, q) {
       }
       const uri = Boura.exportEnd(tok, 'Boura-' + id, mime);
       if (!uri) throw new Error('save');
-      setP(1, T('saved') + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB');
+      steps(3); setP(1, T('saved') + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB');
       Boura.vibrate(40);
       sh.querySelector('#eAct').innerHTML = `<button class="btn gold" style="flex:1" id="eSh">${T('share')}</button><button class="btn mint" id="eOp">${T('open')}</button><button class="btn ghost" id="eDn">${T('done')}</button>`;
       sh.querySelector('#eSh').onclick = () => Boura.share(uri);

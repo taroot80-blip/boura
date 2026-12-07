@@ -112,7 +112,12 @@
     <div class="field"><label>الجودة والحجم</label><div class="opts" id="qual"><button data-v="high">عالية</button><button data-v="mid">متوازنة</button><button data-v="small">حجم صغير</button></div></div>
     <div class="field"><label>الدقة</label><div class="opts" id="res"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="1440">1440p</button><button data-v="2160">4K</button></div></div>
     <p class="dim small" id="expInfo"></p>
-    <div class="prog" id="prog" hidden><div class="bar"><i id="progBar"></i></div><span id="progTxt">٠٪</span></div>
+    <div class="rp" id="prog" hidden>
+      <div class="rpTop"><b id="progPct" class="num">0٪</b><span id="progStage">يستعد…</span></div>
+      <div class="bar"><i id="progBar"></i></div>
+      <div class="rpSteps"><span id="st1">١ · رسم المؤثرات</span><span id="st2">٢ · التحويل</span><span id="st3">٣ · الحفظ</span></div>
+      <div class="rpMeta"><span>المنقضي <b id="progEl" class="num">0:00</b></span><span>المتبقي تقريبًا <b id="progEta" class="num">—</b></span><span id="progFr" class="num"></span></div>
+    </div>
     <div class="mact"><button class="btn ghost" id="expCancel">إلغاء</button><button class="btn primary" id="expGo">ابدأ التصدير</button></div>
   </div>
 </div>

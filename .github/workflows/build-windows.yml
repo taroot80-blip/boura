@@ -31,5 +31,5 @@ jobs:
         run: |
           ls -la dist
           gh release delete windows --yes --cleanup-tag 2>/dev/null || true
-          gh release create windows dist/Boura-Setup-*.exe --title "بؤرة لويندوز — أحدث نسخة" \
+          gh release create windows dist/Boura-Setup-*.exe --title "بؤرة لويندوز — أحدث نسخة" --latest=false \
             --notes "نزّل ملف Boura-Setup ثم شغّله. إن ظهرت شاشة ويندوز الزرقاء اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»."

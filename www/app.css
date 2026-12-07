@@ -103,3 +103,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 [data-theme=gold] .tabs button.on,[data-theme=dark] .tabs button.on{color:var(--goldL)}
 [data-theme=gold] .tabs button.on::before,[data-theme=dark] .tabs button.on::before{background:var(--goldL)}
 [data-theme=gold] .btn.mint,[data-theme=dark] .btn.mint{color:var(--ink)}
+
+/* مؤشر تقدّم التصدير */
+.rp{display:flex;flex-direction:column;gap:10px;padding:14px;margin-top:8px;border-radius:16px;background:var(--mint3);border:1px solid var(--line)}
+.rpTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rpTop b{font-size:34px;font-weight:800;color:var(--g2);line-height:1}
+[data-theme=gold] .rpTop b,[data-theme=dark] .rpTop b{color:var(--goldL)}
+.rpTop span{font-size:14px;font-weight:700;text-align:end}
+.rp .prog{margin:0;height:14px}
+.rp .prog i{position:relative;overflow:hidden}
+.rp .prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);animation:rpShine 1.3s linear infinite}
+@keyframes rpShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.rpSteps{display:flex;gap:6px}
+.rpSteps span{flex:1;text-align:center;font-size:12.5px;font-weight:700;padding:6px 4px;border-radius:10px;border:1px solid var(--line);color:var(--sub)}
+.rpSteps span.on{background:var(--g2);border-color:var(--g2);color:#fff}
+.rpSteps span.done{color:var(--g3)}
+.rpSteps span.done::before{content:"✓ "}
+.rpMeta{display:flex;gap:14px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
+.rpMeta b{color:var(--ink)}

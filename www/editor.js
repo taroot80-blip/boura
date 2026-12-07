@@ -1,0 +1,234 @@
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const E = window.Engine, id = new URLSearchParams(location.search).get('id');
+const vid = $('#vid'), cv = $('#cv'), ctx = cv.getContext('2d', { alpha: false });
+let proj, ev, S, P, dur = 0, sel = null, exporting = false;
+
+async function init() {
+  proj = JSON.parse(Boura.load(id) || 'null');
+  if (!proj) { toast(T('expFail'), true); return; }
+  ev = proj.events;
+  vid.src = proj.url;
+  await new Promise(r => { vid.onloadedmetadata = r; vid.onerror = r; });
+  dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : (ev.duration || 1);
+  S = proj.settings || E.defaults(ev, dur);
+  S.trim.end = Math.min(S.trim.end || dur, dur);
+  if (!proj.settings && S.zoom.auto) S.segments = E.autoSegments(ev, S, dur);
+  const df = new Intl.DateTimeFormat(getLang() === 'en' ? 'en' : 'ar', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  const ts = id.match(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/);
+  $('#ttl').textContent = S.title || (ts ? df.format(new Date(+ts[1], ts[2] - 1, +ts[3], +ts[4], +ts[5])) : id);
+  $('#info').innerHTML = `<span class="ltr">${fmtD(dur)}</span> · ${(ev.touches || []).length} ${T('taps')}`;
+  if (!(ev.touches || []).length) setTimeout(() => toast(T('noTouches')), 600);
+  rebuild(); bind(); sync(); size(); renderTl();
+  vid.currentTime = Math.max(0.05, S.trim.start);
+  vid.addEventListener('seeked', () => draw(vid.currentTime), { once: true });
+  $('#loading').remove();
+  requestAnimationFrame(loop);
+}
+
+const rebuild = () => P = E.buildPath(ev, S, dur);
+let saveT;
+function changed(o = {}) { if (o.path !== false) rebuild(); if (o.tl !== false) renderTl(); clearTimeout(saveT); saveT = setTimeout(() => Boura.save(id, JSON.stringify(S)), 400); }
+function size() { const { W, H } = E.outSize(S.aspect, 720, vid.videoWidth, vid.videoHeight); cv.width = W; cv.height = H; }
+function draw(t) { E.draw(ctx, cv.width, cv.height, t, { video: vid, ev, s: S, P }); }
+
+function loop() {
+  if (!exporting) {
+    const t = vid.currentTime;
+    if (!vid.paused && t >= S.trim.end - 0.02) { vid.pause(); vid.currentTime = S.trim.end; }
+    draw(t);
+    $('#tm').textContent = fmtT(t - S.trim.start) + ' / ' + fmtT(S.trim.end - S.trim.start);
+    $('#ph').style.left = (t / dur * 100) + '%';
+    $('#play').textContent = vid.paused ? '▶' : '❚❚';
+  }
+  requestAnimationFrame(loop);
+}
+
+let actx, gOut, expDest;
+function audio() {
+  if (actx) return; actx = new AudioContext();
+  const src = actx.createMediaElementSource(vid);
+  gOut = actx.createGain(); src.connect(gOut); gOut.connect(actx.destination);
+  expDest = actx.createMediaStreamDestination(); src.connect(expDest);
+}
+function togglePlay() {
+  if (exporting) return; audio(); actx.resume(); tick();
+  if (vid.paused) { if (vid.currentTime >= S.trim.end - 0.05 || vid.currentTime < S.trim.start) vid.currentTime = S.trim.start; vid.play(); }
+  else vid.pause();
+}
+
+// ---------- الخط الزمني ----------
+const tl = $('#tl');
+const pct = t => (t / dur * 100) + '%';
+function renderTl() {
+  const w = tl.clientWidth, pps = w / dur;
+  const step = [1, 2, 5, 10, 15, 30, 60].find(s => s * pps > 48) || 120;
+  let h = ''; for (let t = 0; t <= dur + .01; t += step) h += `<span style="left:${pct(t)}">${fmtD(t)}</span>`;
+  $('#ruler').innerHTML = h;
+  $('#lTaps').innerHTML = (ev.touches || []).map(c => `<i class="tk" style="left:${pct(c.t)}"></i>`).join('');
+  $('#lZoom').innerHTML = S.segments.map(g => `<div class="zs${g.auto ? '' : ' man'}${g.id === sel ? ' sel' : ''}" data-id="${g.id}" style="left:${pct(g.start)};width:${pct(g.end - g.start)}"><span class="h a"></span>${(g.end - g.start) * pps > 50 ? '×' + g.scale.toFixed(1) : ''}<span class="h b"></span></div>`).join('');
+  $('#shL').style.width = pct(S.trim.start); $('#shR').style.width = pct(dur - S.trim.end);
+  $('#trL').style.left = pct(S.trim.start); $('#trR').style.left = pct(S.trim.end);
+  segBox();
+}
+function segBox() {
+  const g = S.segments.find(x => x.id === sel), box = $('#segBox');
+  if (!g) { box.innerHTML = `<p class="hint">${S.segments.length ? `<b class="num">${S.segments.length}</b> ${T('segN')} — ${T('segHint')}` : T('noSegs')}</p>`; return; }
+  box.innerHTML = `<label><span>${T('selSeg')}</span><output class="num">×${g.scale.toFixed(1)}</output></label><input type="range" id="gS" min="1.2" max="4" step="0.1" value="${g.scale}">
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn mint sm" style="flex:1" id="gF">${T('focusHere')}</button><button class="btn red sm" id="gD">${T('del')}</button></div>`;
+  const r = $('#gS'); fill(r);
+  r.oninput = () => { g.scale = +r.value; g.auto = false; r.previousElementSibling.querySelector('output').textContent = '×' + g.scale.toFixed(1); fill(r); changed({ tl: false }); };
+  r.onchange = renderTl;
+  $('#gD').onclick = () => { tick(); S.segments = S.segments.filter(x => x !== g); sel = null; changed(); };
+  $('#gF').onclick = () => { tick(); const t = vid.currentTime; const last = (ev.touches || []).filter(c => c.t <= t).pop(); if (last) { g.fx = last.x; g.fy = last.y; g.auto = false; changed(); } };
+}
+function addZoom() {
+  tick();
+  const t = vid.currentTime, last = (ev.touches || []).filter(c => c.t <= t + 0.5).pop();
+  const start = Math.max(0, t - 0.3), end = Math.min(dur, t + 3);
+  const g = { id: 'm' + Date.now(), start, end, scale: S.zoom.scale, fx: last ? last.x : .5, fy: last ? last.y : .5, auto: false };
+  S.segments = S.segments.filter(x => x.end <= start || x.start >= end).concat(g).sort((a, b) => a.start - b.start);
+  sel = g.id; tab('zoom'); changed();
+}
+
+let drag = null;
+const tAt = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(dur, (e.clientX - r.left) / r.width * dur)); };
+tl.addEventListener('pointerdown', e => {
+  if (exporting) return;
+  const t = tAt(e), zs = e.target.closest('.zs');
+  if (e.target.id === 'trL' || e.target.id === 'trR') drag = { k: e.target.id };
+  else if (zs) {
+    const g = S.segments.find(x => x.id === zs.dataset.id); sel = g.id; tick();
+    drag = { k: 'seg', g, m: e.target.classList.contains('a') ? 'a' : e.target.classList.contains('b') ? 'b' : 'move', t0: t, s0: g.start, e0: g.end, moved: false };
+    renderTl();
+  } else { drag = { k: 'seek' }; if (e.target.closest('.lane.zooms')) { sel = null; renderTl(); } vid.currentTime = t; }
+  tl.setPointerCapture(e.pointerId);
+});
+tl.addEventListener('pointermove', e => {
+  if (!drag) return; const t = tAt(e);
+  if (drag.k === 'seek') vid.currentTime = t;
+  else if (drag.k === 'trL') { S.trim.start = Math.min(t, S.trim.end - 0.5); vid.currentTime = S.trim.start; renderTl(); }
+  else if (drag.k === 'trR') { S.trim.end = Math.max(t, S.trim.start + 0.5); vid.currentTime = S.trim.end; renderTl(); }
+  else {
+    const g = drag.g, d = t - drag.t0; if (Math.abs(d) * tl.clientWidth / dur < 4 && !drag.moved) return; drag.moved = true;
+    const others = S.segments.filter(x => x !== g);
+    const minS = Math.max(0, ...others.filter(x => x.end <= drag.s0 + .01).map(x => x.end));
+    const maxE = Math.min(dur, ...others.filter(x => x.start >= drag.e0 - .01).map(x => x.start));
+    if (drag.m === 'move') { const L = drag.e0 - drag.s0; g.start = Math.max(minS, Math.min(maxE - L, drag.s0 + d)); g.end = g.start + L; }
+    else if (drag.m === 'a') g.start = Math.max(minS, Math.min(g.end - .8, drag.s0 + d));
+    else g.end = Math.min(maxE, Math.max(g.start + .8, drag.e0 + d));
+    g.auto = false; changed();
+  }
+});
+tl.addEventListener('pointerup', () => { if (drag && drag.k !== 'seek') changed(); drag = null; });
+
+// ---------- الأدوات ----------
+function fill(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
+function range(idn, get, set, fmt, o) {
+  const r = $('#' + idn), out = $('#' + idn + 'O');
+  r.oninput = () => { set(+r.value); out && (out.textContent = fmt(+r.value)); fill(r); changed(o); };
+  r._s = () => { r.value = get(); out && (out.textContent = fmt(+r.value)); fill(r); };
+}
+function sw(idn, get, set, o) { const c = $('#' + idn); c.onchange = () => { tick(); set(c.checked); changed(o); }; c._s = () => c.checked = get(); }
+function seg(idn, get, set, after) { const b = $('#' + idn); b.querySelectorAll('button').forEach(x => x.onclick = () => { tick(); set(x.dataset.v); b._s(); after && after(); changed({ tl: false }); }); b._s = () => b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === get())); }
+const NP = { path: false, tl: false };
+function bind() {
+  sw('zAuto', () => S.zoom.auto, v => { S.zoom.auto = v; S.segments = v ? S.segments.filter(g => !g.auto).concat(E.autoSegments(ev, S, dur).filter(a => !S.segments.some(g => !g.auto && g.start < a.end && g.end > a.start))).sort((a, b) => a.start - b.start) : S.segments.filter(g => !g.auto); });
+  range('zScale', () => S.zoom.scale, v => { S.zoom.scale = v; S.segments.forEach(g => g.auto && (g.scale = v)); }, v => '×' + v.toFixed(1));
+  range('zTrans', () => S.zoom.trans, v => S.zoom.trans = v, v => v.toFixed(2) + (getLang() === 'en' ? 's' : ' ث'), { tl: false });
+  sw('zFollow', () => S.zoom.follow, v => S.zoom.follow = v, { tl: false });
+  $('#regen').onclick = () => { tick(); S.segments = E.autoSegments(ev, S, dur); S.zoom.auto = true; sel = null; sync(); changed(); };
+  sw('tShow', () => S.taps.show, v => S.taps.show = v, NP);
+  const cols = ['#F2C14E', '#ffffff', '#22C55E', '#38BDF8', '#EF4444', '#c084fc', '#1d2622'];
+  const tc = $('#tColor'); tc.innerHTML = cols.map(c => `<button data-v="${c}" style="background:${c}"></button>`).join('');
+  tc.querySelectorAll('button').forEach(b => b.onclick = () => { tick(); S.taps.color = b.dataset.v; tc._s(); changed(NP); });
+  tc._s = () => tc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.taps.color));
+  range('tSize', () => S.taps.size, v => S.taps.size = v, v => '×' + v.toFixed(1), NP);
+  const bg = $('#bgs'); bg.innerHTML = E.BG.map((p, i) => `<button data-i="${i}" style="background:linear-gradient(45deg,${p.s.join(',')})" aria-label="${p.n}"></button>`).join('');
+  bg.querySelectorAll('button').forEach(b => b.onclick = () => { tick(); S.bg = +b.dataset.i; bg._s(); changed(NP); });
+  bg._s = () => bg.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === S.bg));
+  range('pad', () => S.padding, v => S.padding = v, v => Math.round(v * 100) + '%', NP);
+  range('sh', () => S.shadow, v => S.shadow = v, v => Math.round(v * 100) + '%', NP);
+  seg('asp', () => S.aspect, v => S.aspect = v, size);
+  seg('frm', () => S.frame, v => S.frame = v);
+  range('rad', () => S.radius, v => S.radius = v, v => v + '', NP);
+  $$('.ptabs button').forEach(b => b.onclick = () => { tick(); tab(b.dataset.p); });
+  $('#play').onclick = togglePlay; $('#add').onclick = addZoom; $('#exp').onclick = openExport;
+  $('#back').onclick = () => { Boura.save(id, JSON.stringify(S)); location.href = 'index.html#lib'; };
+  window.addEventListener('resize', renderTl);
+}
+function tab(p) { $$('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); $$('.pane').forEach(x => x.hidden = x.id !== 'p-' + p); }
+function sync() { $$('input,.seg,.sw2,.bgs').forEach(e => e._s && e._s()); }
+window.onBack = () => { if (exporting) return true; Boura.save(id, JSON.stringify(S)); location.href = 'index.html#lib'; return true; };
+
+// ---------- التصدير ----------
+function openExport() {
+  tick(); if (!vid.paused) vid.pause();
+  let res = S.exportRes || 1080;
+  const sh = sheet(`<h3>${T('expT')}</h3>
+    <div class="f" style="border:0"><label style="font-weight:700;display:block;margin-bottom:6px">${T('expRes')}</label><div class="seg" id="eRes"><button data-v="720" class="num">720p</button><button data-v="1080" class="num">1080p</button></div></div>
+    <p id="eInfo"></p><div class="prog" id="eProg" hidden><i></i></div><p id="eSt" class="num" style="text-align:center;font-weight:700;color:var(--g2)"></p>
+    <div style="display:flex;gap:10px;margin-top:12px" id="eAct"><button class="btn gold" style="flex:1" id="eGo">${T('expGo')}</button><button class="btn mint" id="eX">${T('cancel')}</button></div>`, () => { cancelled = true; });
+  const syncR = () => { sh.querySelectorAll('#eRes button').forEach(b => b.classList.toggle('on', +b.dataset.v === res)); const { W, H } = E.outSize(S.aspect, res, vid.videoWidth, vid.videoHeight); sh.querySelector('#eInfo').innerHTML = `<span class="num ltr">${W}×${H}</span> · <span class="num ltr">${fmtD(S.trim.end - S.trim.start)}</span><br>${T('expInfo')}`; };
+  sh.querySelectorAll('#eRes button').forEach(b => b.onclick = () => { res = +b.dataset.v; syncR(); });
+  syncR();
+  sh.querySelector('#eX').onclick = () => sh.close();
+  sh.querySelector('#eGo').onclick = () => { S.exportRes = res; changed(NP); runExport(sh, res); };
+}
+
+let cancelled = false;
+async function runExport(sh, res) {
+  cancelled = false; exporting = true; Boura.keepScreenOn(true);
+  sh.querySelector('#eGo').disabled = true; sh.querySelector('#eRes').parentElement.hidden = true;
+  const bar = sh.querySelector('#eProg'), st = sh.querySelector('#eSt'); bar.hidden = false;
+  const setP = (p, txt) => { bar.firstElementChild.style.width = (p * 100) + '%'; st.textContent = txt; };
+  audio(); await actx.resume();
+  const { W, H } = E.outSize(S.aspect, res, vid.videoWidth, vid.videoHeight);
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const octx = oc.getContext('2d', { alpha: false });
+  vid.pause(); vid.currentTime = S.trim.start; await new Promise(r => vid.addEventListener('seeked', r, { once: true }));
+  const fps = 30;
+  const tracks = [...oc.captureStream(fps).getVideoTracks(), ...expDest.stream.getAudioTracks()];
+  const mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * fps * 0.2), audioBitsPerSecond: 160000 });
+  const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  gOut.gain.value = 0;
+  const len = S.trim.end - S.trim.start, opt = { video: vid, ev, s: S, P };
+  E.draw(octx, W, H, S.trim.start, opt);
+  mr.start(1000);
+  let done = false;
+  const frame = () => {
+    if (done) return;
+    const t = vid.currentTime; E.draw(octx, W, H, t, opt); draw(t);
+    const p = Math.min(1, (t - S.trim.start) / len); setP(p * .9, T('exporting') + ' ' + Math.round(p * 90) + '%');
+    if (t >= S.trim.end - 0.01 || vid.ended || cancelled) return finish();
+    vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+  };
+  const keep = setInterval(() => { if (!done) { E.draw(octx, W, H, vid.currentTime, opt); if (vid.currentTime >= S.trim.end - .01 || vid.ended || cancelled) finish(); } }, 1000 / fps);
+  let fin = false;
+  async function finish() {
+    if (fin) return; fin = true; done = true; clearInterval(keep); vid.pause(); gOut.gain.value = 1;
+    await new Promise(r => { mr.onstop = r; mr.stop(); });
+    if (cancelled) { exporting = false; Boura.keepScreenOn(false); return; }
+    setP(.92, T('saving'));
+    try {
+      const blob = new Blob(chunks, { type: mime }), tok = Boura.exportBegin(), CH = 1 << 20;
+      for (let o = 0; o < blob.size; o += CH) {
+        const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.slice(fr.result.indexOf(',') + 1)); fr.onerror = rej; fr.readAsDataURL(blob.slice(o, o + CH)); });
+        if (!Boura.exportChunk(tok, b64)) throw new Error('chunk');
+        setP(.92 + .08 * Math.min(1, (o + CH) / blob.size), T('saving'));
+      }
+      const uri = Boura.exportEnd(tok, 'Boura-' + id, mime);
+      if (!uri) throw new Error('save');
+      setP(1, T('saved'));
+      Boura.vibrate(40);
+      sh.querySelector('#eAct').innerHTML = `<button class="btn gold" style="flex:1" id="eSh">${T('share')}</button><button class="btn mint" id="eOp">${T('open')}</button><button class="btn ghost" id="eDn">${T('done')}</button>`;
+      sh.querySelector('#eSh').onclick = () => Boura.share(uri);
+      sh.querySelector('#eOp').onclick = () => Boura.openVideo(uri);
+      sh.querySelector('#eDn').onclick = () => sh.close();
+    } catch (e) { setP(0, T('expFail')); toast(T('expFail'), true); }
+    exporting = false; Boura.keepScreenOn(false);
+  }
+  await vid.play();
+  vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+}
+
+init();

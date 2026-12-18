@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 
 // مفتاح الرفع إلى Google Play من أسرار المستودع (KS_*)، وإلا يُوقَّع بمفتاح التثبيت المباشر.
-def play = System.getenv('KS_PASSWORD') != null
+def useUploadKey = System.getenv('KS_PASSWORD') != null
 
 android {
     namespace 'com.almaateeq.boura'
@@ -15,10 +15,10 @@ android {
     }
     signingConfigs {
         release {
-            storeFile rootProject.file(play ? System.getenv('KS_FILE') : 'sideload.p12')
-            storePassword play ? System.getenv('KS_PASSWORD') : 'sideload'
-            keyAlias play ? System.getenv('KS_ALIAS') : 'sideload'
-            keyPassword play ? System.getenv('KS_PASSWORD') : 'sideload'
+            storeFile rootProject.file(useUploadKey ? System.getenv('KS_FILE') : 'sideload.p12')
+            storePassword useUploadKey ? System.getenv('KS_PASSWORD') : 'sideload'
+            keyAlias useUploadKey ? System.getenv('KS_ALIAS') : 'sideload'
+            keyPassword useUploadKey ? System.getenv('KS_PASSWORD') : 'sideload'
         }
     }
     buildFeatures { buildConfig true }

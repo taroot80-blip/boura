@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        InAppUpdates.attach(this);
         prefs = getSharedPreferences("boura", MODE_PRIVATE);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#f6f7f5"));

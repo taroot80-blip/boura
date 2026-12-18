@@ -1,7 +1,7 @@
 // اللغة والجسر مع أندرويد (ومحاكاة له عند فتح الصفحات في متصفح للتجربة)
 (function () {
   const STR = {
-    tagline: ['سجّل شاشتك، ويكبّر الفيديو تلقائيًا حيث تلمس', 'Record your screen — it zooms in wherever you tap'],
+    tagline: ['سجّل شاشتك، وكبّر ما يهمّ بانتقال ناعم', 'Record your screen, then zoom where it matters'],
     record: ['ابدأ التسجيل', 'Start recording'],
     recording: ['يسجّل الآن…', 'Recording…'],
     setup: ['جهّز بؤرة مرة واحدة', 'One-time setup'],
@@ -85,7 +85,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ version: '1.3.1', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.4.0', mic: true, notif: true, overlay: true, touch: mock.touch, recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },

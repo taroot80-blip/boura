@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script>document.documentElement.dataset.font=localStorage.font||"cairo"</script>
+<style>
+html,body{background:transparent}
+.bar{margin:6px;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border-radius:16px;background:rgba(20,14,9,.92);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-app-region:drag;animation:pop .45s var(--ease-out)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 0 rgba(239,68,68,.6);animation:rec 1.4s infinite}
+.paused .dot{background:var(--gold);animation:none}
+@keyframes rec{70%{box-shadow:0 0 0 8px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+#t{font:700 17px var(--ff);font-variant-numeric:tabular-nums;min-width:62px;direction:ltr;text-align:center}
+.sp{flex:1}
+.b{-webkit-app-region:no-drag;height:38px;min-width:38px;border-radius:11px;border:1px solid var(--line);background:#2a1d12;color:var(--text);font:700 14px var(--ff);cursor:pointer;padding:0 10px;transition:transform .12s var(--ease-out)}
+.b:active{transform:scale(.94)}
+.b.stop{background:var(--bad);border-color:#ff9a9a;color:#fff}
+</style></head>
+<body><div class="bar" id="bar">
+<span class="dot"></span><span id="t">00:00</span><div class="sp"></div>
+<button class="b" id="pause" title="إيقاف مؤقت (Alt+Shift+P)">❚❚</button>
+<button class="b" id="cancel" title="ألغِ التسجيل">✕</button>
+<button class="b stop" id="stop" title="أنهِ التسجيل (Alt+Shift+S)">■ إنهاء</button>
+</div>
+<script>
+const api = window.bu2ra; let sec = 0, paused = false;
+setInterval(() => { if (!paused) { sec++; const m = Math.floor(sec / 60), s = sec % 60; document.getElementById('t').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); } }, 1000);
+document.getElementById('stop').onclick = () => api.toolbarCmd('stop');
+document.getElementById('pause').onclick = () => api.toolbarCmd('pause');
+document.getElementById('cancel').onclick = () => { if (confirm('يُحذف هذا التسجيل. متابعة؟')) api.toolbarCmd('cancel'); };
+api.on('paused', p => { paused = p; document.getElementById('bar').classList.toggle('paused', p); document.getElementById('pause').textContent = p ? '▶' : '❚❚'; });
+</script></body></html>

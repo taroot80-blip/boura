@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script>document.documentElement.dataset.font=localStorage.font||"cairo"</script>
+<style>
+html,body{background:transparent;overflow:hidden}
+.f{position:fixed;inset:3px;border-radius:10px;pointer-events:none}
+.win .f{inset:5px;border-radius:12px}
+/* حدّ ذهبي متوهج يدور عليه شعاع ليزر */
+.f::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:conic-gradient(from var(--a),rgba(242,182,50,.55) 0 62%,#fff3c4 70%,#F2B632 76%,rgba(242,182,50,.55) 84%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;animation:spin 3.2s linear infinite;filter:drop-shadow(0 0 8px rgba(242,182,50,.8))}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+/* زوايا البؤرة */
+.c{position:absolute;width:42px;height:42px;border:5px solid #F2B632;filter:drop-shadow(0 0 6px rgba(242,182,50,.9))}
+.c.tl{top:-2px;left:-2px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.c.tr{top:-2px;right:-2px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.c.bl{bottom:-2px;left:-2px;border-right:0;border-top:0;border-radius:0 0 0 12px}
+.c.br{bottom:-2px;right:-2px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.lbl{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(20,14,9,.88);border:1px solid rgba(242,182,50,.6);color:#fff3d6;font:700 14px var(--ff);padding:5px 14px;border-radius:99px;white-space:nowrap;max-width:70%;overflow:hidden;text-overflow:ellipsis;animation:drop .5s cubic-bezier(.23,1,.32,1)}
+.lbl i{width:10px;height:10px;border-radius:50%;background:#EF4444;flex-shrink:0;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-12px)}}
+.in{animation:zoomin .55s cubic-bezier(.23,1,.32,1) both}
+@keyframes zoomin{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.preview .f::before{animation-duration:1.4s}
+.preview .lbl i{background:#F2B632}
+.paused .f::before{background:repeating-linear-gradient(45deg,rgba(242,182,50,.9) 0 14px,transparent 14px 26px);animation:none}
+.paused .lbl i{background:#F2B632;animation:none}
+</style></head>
+<body><div class="f in" id="f"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span><div class="lbl" id="lbl"><i></i><span id="t"></span></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('win') === '1') document.body.classList.add('win');
+function setMode(mode, label) {
+  document.body.classList.toggle('preview', mode === 'preview');
+  document.body.classList.toggle('paused', mode === 'paused');
+  if (label !== undefined) document.getElementById('t').textContent = mode === 'paused' ? 'متوقف مؤقتًا' : (label || 'يسجّل الآن');
+  else if (mode === 'paused') document.getElementById('t').textContent = 'متوقف مؤقتًا';
+  else if (mode === 'rec' && document.getElementById('t').textContent === 'متوقف مؤقتًا') document.getElementById('t').textContent = window._lbl || 'يسجّل الآن';
+  const f = document.getElementById('f'); f.classList.remove('in'); void f.offsetWidth; f.classList.add('in');
+}
+window._lbl = q.get('mode') === 'rec' ? ('يسجّل: ' + (q.get('label') || 'الشاشة كاملة')) : q.get('label');
+setMode(q.get('mode'), window._lbl);
+window.bu2ra && bu2ra.on('frame-mode', o => { if (o.label) window._lbl = o.mode === 'rec' ? 'يسجّل: ' + o.label : o.label; setMode(o.mode, o.label ? window._lbl : undefined); });
+</script></body></html>

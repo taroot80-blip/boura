@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">بؤرة</string>
+    <string name="touch_service">بؤرة: تتبّع اللمسات</string>
+    <string name="touch_desc">يعرف «بؤرة» مكان الزر أو الحقل الذي تلمسه أثناء التسجيل فقط، ليكبّر الفيديو عليه تلقائيًا. لا يقرأ النصوص ولا يحفظ ما تكتبه، ولا يعمل حين لا تسجّل.</string>
+</resources>

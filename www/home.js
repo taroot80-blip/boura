@@ -37,6 +37,9 @@ function refresh() {
   $('#sMic').innerHTML = stateBtn(s.mic && s.notif, 'perms');
   const touchAvail = s.touchAvail !== false; // نسخة Google Play بلا تتبّع اللمسات
   const tr = $('#sTouch').closest('.row'); if (tr) tr.style.display = touchAvail ? '' : 'none';
+  // مؤثرات تعتمد على مواضع اللمس تُخفى حين لا يتوفر تتبّع اللمسات
+  document.querySelectorAll('#chips [data-k="autoZoom"],#chips [data-k="follow"],#chips [data-k="taps"]').forEach(b => b.style.display = touchAvail ? '' : 'none');
+  document.querySelectorAll('[data-t="f1"],[data-t="f2"]').forEach(e => { const f = e.closest('.feat'); if (f) f.style.display = touchAvail ? '' : 'none'; });
   $('#sTouch').innerHTML = touchAvail ? stateBtn(s.touch, 'touch') : '';
   $('#sBubble').innerHTML = stateBtn(s.overlay, 'overlay');
   const need = touchAvail ? [s.mic && s.notif, s.touch, s.overlay] : [s.mic && s.notif, s.overlay];

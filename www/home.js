@@ -35,11 +35,14 @@ function stateBtn(on, onClick) {
 function refresh() {
   const s = JSON.parse(Boura.state());
   $('#sMic').innerHTML = stateBtn(s.mic && s.notif, 'perms');
-  $('#sTouch').innerHTML = stateBtn(s.touch, 'touch');
+  const touchAvail = s.touchAvail !== false; // نسخة Google Play بلا تتبّع اللمسات
+  const tr = $('#sTouch').closest('.row'); if (tr) tr.style.display = touchAvail ? '' : 'none';
+  $('#sTouch').innerHTML = touchAvail ? stateBtn(s.touch, 'touch') : '';
   $('#sBubble').innerHTML = stateBtn(s.overlay, 'overlay');
-  const n = [s.mic && s.notif, s.touch, s.overlay].filter(Boolean).length;
-  $('#setupN').textContent = n + '/3';
-  $('#setupT').textContent = n === 3 ? T('setupDone') : T('setup');
+  const need = touchAvail ? [s.mic && s.notif, s.touch, s.overlay] : [s.mic && s.notif, s.overlay];
+  const n = need.filter(Boolean).length;
+  $('#setupN').textContent = n + '/' + need.length;
+  $('#setupT').textContent = n === need.length ? T('setupDone') : T('setup');
   $$('[data-act]').forEach(b => b.onclick = () => { tick(); act(b.dataset.act); });
 }
 function act(a) {

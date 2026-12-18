@@ -47,6 +47,8 @@ public class MainActivity extends Activity {
     private JSONObject pendingOpts;
     private SharedPreferences prefs;
     private final Map<String, File> exports = new HashMap<>();
+    private Ads ads;
+    private android.widget.FrameLayout bannerSlot;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -78,13 +80,23 @@ public class MainActivity extends Activity {
         web.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             float d = getResources().getDisplayMetrics().density;
-            js("window.setInsets&&setInsets(" + Math.round(i.top / d) + "," + Math.round(i.bottom / d) + ")");
+            // الشريط السفلي يقع تحت البانر، فلا تُضاف مسافته إلى الواجهة
+            js("window.setInsets&&setInsets(" + Math.round(i.top / d) + ",0)");
+            bannerSlot.setPadding(0, 0, 0, i.bottom);
             return ins;
         });
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        setContentView(web);
+        bannerSlot = new android.widget.FrameLayout(this);
+        bannerSlot.setBackgroundColor(Color.parseColor("#f6f7f5"));
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(bannerSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
+        ads = new Ads(this, bannerSlot, prefs);
+        ads.start();
         String open = getIntent().getStringExtra("open");
         web.loadUrl(HOST + "www/" + (open != null ? "editor.html?id=" + open : "index.html"));
     }
@@ -214,6 +226,7 @@ public class MainActivity extends Activity {
                 o.put("notif", Perm.hasNotif(MainActivity.this));
                 o.put("overlay", Settings.canDrawOverlays(MainActivity.this));
                 o.put("touch", Perm.touchEnabled(MainActivity.this));
+                o.put("touchAvail", BuildConfig.TOUCH);
                 o.put("recording", Rec.recording);
                 o.put("lang", prefs.getString("lang", "ar"));
                 o.put("opts", prefs.getString("opts", "{}"));
@@ -319,6 +332,7 @@ public class MainActivity extends Activity {
                 getContentResolver().update(uri, cv, null, null);
                 //noinspection ResultOfMethodCallIgnored
                 f.delete();
+                if (ads != null) ads.afterExport();
                 return uri.toString();
             } catch (Exception e) { return ""; }
         }

@@ -51,7 +51,7 @@
     padding: ['الهامش', 'Padding'], radius: ['استدارة الزوايا', 'Corner radius'], shadow: ['الظل', 'Shadow'], aspect: ['أبعاد الفيديو', 'Aspect ratio'],
     frame: ['إطار الهاتف', 'Phone frame'], fNone: ['بلا', 'None'], fDark: ['داكن', 'Dark'], fLight: ['فاتح', 'Light'], fGold: ['ذهبي', 'Gold'],
     original: ['الأصل', 'Original'],
-    noTouches: ['لم تُلتقط لمسات في هذا التسجيل (تتبّع اللمسات كان مطفأ). أضف التكبير يدويًا.', 'No taps were captured (tap tracking was off). Add zooms manually.'],
+    noTouches: ['لم تُلتقط لمسات في هذا التسجيل. أضف التكبير يدويًا من المحرر.', 'No taps were captured in this recording. Add zooms manually in the editor.'],
     expT: ['صدّر الفيديو', 'Export video'], expRes: ['الدقة', 'Resolution'], expGo: ['ابدأ التصدير', 'Start export'],
     expInfo: ['يُصدَّر بسرعة التشغيل العادية؛ أبقِ الشاشة مفتوحة حتى ينتهي.', 'Exports in real time — keep the screen on until it finishes.'],
     exporting: ['يصدّر…', 'Exporting…'],

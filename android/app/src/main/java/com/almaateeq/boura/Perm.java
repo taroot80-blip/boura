@@ -20,6 +20,7 @@ final class Perm {
     }
 
     static boolean touchEnabled(Context c) {
+        if (!BuildConfig.TOUCH) return false;
         if (TouchService.running) return true;
         String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (s == null) return false;

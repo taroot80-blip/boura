@@ -35,9 +35,11 @@ jobs:
           else
             unset KS_PASSWORD KS_B64
           fi
-          gradle :app:assembleSideRelease :app:bundlePlayRelease --no-daemon
+          gradle :app:assembleSideRelease :app:bundleSideRelease :app:bundlePlayRelease --no-daemon
           cp app/build/outputs/apk/side/release/app-side-release.apk ../out/boura.apk
           cp app/build/outputs/bundle/playRelease/app-play-release.aab ../out/boura-play.aab
+          # حزمة النسخة الأساسية الكاملة، جاهزة لرفعها إلى Play لاحقًا مع إقرار Accessibility API
+          cp app/build/outputs/bundle/sideRelease/app-side-release.aab ../out/boura-full.aab
           ls -la ../out
       - uses: actions/upload-artifact@v4
         with: { name: boura-apk, path: out/ }

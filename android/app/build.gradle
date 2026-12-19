@@ -22,7 +22,9 @@ android {
         }
     }
     buildFeatures { buildConfig true }
-    // play: نسخة Google Play بلا خدمة إمكانية الوصول. side: نسخة التثبيت المباشر بتتبّع اللمسات.
+    // side = النسخة الأساسية الكاملة (فيها كل الميزات ومنها تتبّع اللمسات بخدمة إمكانية الوصول).
+    // play = النسخة التجريبية المرفوعة إلى Google Play بلا خدمة إمكانية الوصول.
+    // النسختان معًا فيهما: إعلانات AdMob، والتحديث داخل التطبيق (المرن والإجباري)، ونافذة التقييم.
     flavorDimensions += 'dist'
     productFlavors {
         play { dimension 'dist'; buildConfigField 'boolean', 'TOUCH', 'false' }

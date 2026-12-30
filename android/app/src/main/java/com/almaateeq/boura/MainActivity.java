@@ -145,17 +145,23 @@ public class MainActivity extends Activity {
                 String range = r.getRequestHeaders().get("Range");
                 if (range == null) range = r.getRequestHeaders().get("range");
                 hdr.put("Accept-Ranges", "bytes");
-                if (range != null && range.startsWith("bytes=")) {
-                    String[] p = range.substring(6).split("-", -1);
-                    if (!p[0].isEmpty()) start = Long.parseLong(p[0].trim());
-                    if (p.length > 1 && !p[1].trim().isEmpty()) end = Math.min(len - 1, Long.parseLong(p[1].trim()));
-                    if (start >= len) start = Math.max(0, len - 1);
-                    long n = end - start + 1;
-                    FileInputStream in = new FileInputStream(f);
-                    long sk = start; while (sk > 0) { long k = in.skip(sk); if (k <= 0) break; sk -= k; }
+                if (range != null && range.startsWith("bytes=") && len > 0) {
+                    String[] p = range.substring(6).split(",")[0].split("-", -1);
+                    String a = p[0].trim(), z = p.length > 1 ? p[1].trim() : "";
+                    if (a.isEmpty() && !z.isEmpty()) start = Math.max(0, len - Long.parseLong(z)); // آخر N بايت
+                    else {
+                        if (!a.isEmpty()) start = Long.parseLong(a);
+                        if (!z.isEmpty()) end = Math.min(len - 1, Long.parseLong(z));
+                    }
+                    if (start > end) {
+                        hdr.put("Content-Range", "bytes */" + len);
+                        return new WebResourceResponse("text/plain", "utf-8", 416, "Range Not Satisfiable", hdr, new ByteArrayInputStream(new byte[0]));
+                    }
                     hdr.put("Content-Range", "bytes " + start + "-" + end + "/" + len);
-                    hdr.put("Content-Length", String.valueOf(n));
-                    return new WebResourceResponse(mime(path), null, 206, "Partial Content", hdr, new Limited(in, n));
+                    // مهم: WebView يتخطّى بنفسه بايتات البداية من التدفق (InputStreamReader::Seek في Chromium)،
+                    // فنسلّمه الملف من أوله حتى نهاية المدى. تخطّيها هنا أيضًا يضاعف الإزاحة فيفشل
+                    // فتح الفيديو (جدول moov في آخر ملف MediaRecorder) وتظهر المعاينة سوداء.
+                    return new WebResourceResponse(mime(path), null, 206, "Partial Content", hdr, new Limited(new FileInputStream(f), end + 1));
                 }
                 hdr.put("Content-Length", String.valueOf(len));
                 return new WebResourceResponse(mime(path), null, 200, "OK", hdr, new FileInputStream(f));
@@ -181,6 +187,7 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    /** تدفق محدود بعدد بايتات من أول الملف، ويُخبر WebView بالحجم المتاح ليحسب المدى. */
     static class Limited extends InputStream {
         private final InputStream in; private long left;
         Limited(InputStream in, long n) { this.in = in; this.left = n; }
@@ -188,6 +195,10 @@ public class MainActivity extends Activity {
         @Override public int read(byte[] b, int o, int l) throws java.io.IOException {
             if (left <= 0) return -1; int n = in.read(b, o, (int) Math.min(l, left)); if (n > 0) left -= n; return n;
         }
+        @Override public long skip(long n) throws java.io.IOException {
+            if (n <= 0 || left <= 0) return 0; long k = in.skip(Math.min(n, left)); if (k > 0) left -= k; return k;
+        }
+        @Override public int available() { return (int) Math.min(left, Integer.MAX_VALUE); }
         @Override public void close() throws java.io.IOException { in.close(); }
     }
 

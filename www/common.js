@@ -81,7 +81,7 @@
     pathHint: ['المؤشر يتبع لمساتك تلقائيًا. ولمسار خاص: اضغط «ارسم» ثم حرّك إصبعك على المعاينة، والفيديو يمشي ما دام إصبعك عليها.', 'The pointer follows your taps. For a custom path, press Draw and drag on the preview; the video plays while your finger is down.'],
     pathOn: ['حرّك إصبعك على المعاينة', 'Drag on the preview'],
     modeAuto: ['تلقائي', 'Auto'], modeMan: ['يدوي', 'Manual'], modeAutoOn: ['المظهر يتبع وضع الجهاز الداكن والفاتح', 'Theme follows the device'], modeManOn: ['المظهر يدوي: اختر اللوحة بزرّها', 'Manual theme: pick with the palette button'],
-    cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
+    cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], vidFail: ['تعذّر فتح هذا التسجيل. أعد التسجيل من جديد.', 'This recording could not be opened. Please record again.'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
   };
   let lang = 'ar';
   window.T = k => (STR[k] || [k, k])[lang === 'en' ? 1 : 0];

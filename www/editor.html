@@ -42,8 +42,8 @@ body{display:flex;flex-direction:column;height:100vh}
 .ph{position:absolute;top:12px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--ink);z-index:4;pointer-events:none;border-radius:2px}
 .ph::before{content:"";position:absolute;top:-6px;left:-6px;width:15px;height:15px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px #fff}
 .panel{background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(23,58,43,.08);padding-bottom:var(--bot);display:flex;flex-direction:column;height:36vh;min-height:230px}
-.ptabs{display:grid;grid-template-columns:repeat(5,1fr);padding:8px 10px 0;gap:4px}
-.ptabs button{min-height:42px;border-radius:12px;font-size:14px;font-weight:500;color:var(--sub);transition:background-color .2s,color .2s}
+.ptabs{display:grid;grid-template-columns:repeat(6,1fr);padding:8px 8px 0;gap:3px}
+.ptabs button{min-height:42px;border-radius:12px;font-size:clamp(12px,3.4vw,14px);white-space:nowrap;font-weight:500;color:var(--sub);transition:background-color .2s,color .2s}
 .ptabs button.on{background:var(--mint);color:var(--g2);font-weight:700}
 .pbody{flex:1;overflow-y:auto;padding:8px 16px 14px}
 .pane{animation:fade .25s ease}
@@ -61,6 +61,33 @@ body{display:flex;flex-direction:column;height:100vh}
 .hint{color:var(--sub);font-size:13px;padding:8px 0}
 .prog{height:12px;border-radius:12px;background:var(--mint);overflow:hidden;margin:16px 0 6px}
 .prog i{display:block;height:100%;width:0;border-radius:12px;background:linear-gradient(90deg,var(--g3),var(--goldL));transition:width .2s linear}
+
+/* رسم مسار المؤشر */
+.stage.arm{box-shadow:inset 0 0 0 3px var(--goldL)}
+.stage.arm #cv{touch-action:none;cursor:crosshair}
+.armTip{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--g1);color:#fff;font-size:13px;font-weight:700;padding:6px 14px;border-radius:99px;z-index:2;animation:pop .3s var(--ease-out);pointer-events:none;white-space:nowrap}
+#p-ptr .seg button,#fxDir button{font-size:13px;padding:0 2px}
+/* التكيّف: هاتف طولي، هاتف عرضي، تابلت وآيباد */
+body{height:100dvh}
+.pbody>.pane{max-width:760px;margin-inline:auto}
+@media (min-width:700px) and (min-height:700px){
+  .tl{height:108px;margin-inline:32px}.lane.zooms{height:60px}
+  .tp{padding:10px 20px}.tp .tm{font-size:16px}
+  .f>label,.r2 .x{font-size:16px}.ptabs button{min-height:48px;font-size:16px}
+  .bar .t b{font-size:19px}.sw2 button{width:42px;height:42px}
+}
+@media (orientation:landscape) and (min-width:640px){
+  body{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,36vw,440px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"bar bar" "stage panel" "tp panel" "tl panel"}
+  .bar{grid-area:bar}.stage{grid-area:stage}.tp{grid-area:tp}.tl{grid-area:tl;margin-bottom:calc(var(--bot) + 8px)}
+  .panel{grid-area:panel;height:auto;min-height:0;border-radius:0;border-start-start-radius:24px;box-shadow:0 0 24px rgba(23,58,43,.1)}
+  .ptabs{grid-template-columns:repeat(3,1fr)}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .bar{padding:calc(var(--top) + 4px) 12px 5px}.bar .back{width:36px;height:36px}
+  .tp{padding:2px 12px}.tp .play{width:40px;height:40px;font-size:16px}
+  .tl{height:74px}.lane.zooms{height:30px}
+  .ptabs button{min-height:36px}
+}
 </style>
 </head>
 <body>
@@ -85,7 +112,7 @@ body{display:flex;flex-direction:column;height:100vh}
   <div class="ph" id="ph"></div>
 </div>
 <section class="panel">
-  <nav class="ptabs"><button data-p="zoom" class="on" data-t="tZoom"></button><button data-p="fx" data-t="tFx"></button><button data-p="taps" data-t="tTaps"></button><button data-p="bg" data-t="tBg"></button><button data-p="frame" data-t="tFrame"></button></nav>
+  <nav class="ptabs"><button data-p="zoom" class="on" data-t="tZoom"></button><button data-p="fx" data-t="tFx"></button><button data-p="ptr" data-t="tPtr"></button><button data-p="taps" data-t="tTaps"></button><button data-p="bg" data-t="tBg"></button><button data-p="frame" data-t="tFrame"></button></nav>
   <div class="pbody">
     <div class="pane" id="p-zoom">
       <div class="f r2"><span class="x" data-t="autoZoom"></span><label class="sw"><input type="checkbox" id="zAuto"><span></span></label></div>
@@ -97,10 +124,24 @@ body{display:flex;flex-direction:column;height:100vh}
     </div>
     <div class="pane" id="p-fx" hidden>
       <div class="f r2"><span class="x" data-t="c3d"></span><label class="sw"><input type="checkbox" id="fx3d"><span></span></label></div>
-      <div class="f"><label><span data-t="angle"></span><output id="fxAngO" class="num"></output></label><input type="range" id="fxAng" min="4" max="25" step="1"></div>
+      <div class="f"><label data-t="tiltDir"></label><div class="seg" id="fxDir"><button data-v="auto" data-t="dAuto"></button><button data-v="right" data-t="dRight"></button><button data-v="left" data-t="dLeft"></button></div></div>
+      <div class="f"><label data-t="tiltWhen"></label><div class="seg" id="fxTilt"><button data-v="zoom" data-t="spotZoom"></button><button data-v="always" data-t="spotAlways"></button></div></div>
+      <div class="f"><label><span data-t="angle"></span><output id="fxAngO" class="num"></output></label><input type="range" id="fxAng" min="4" max="45" step="1"></div>
+      <div class="f"><label><span data-t="pitch"></span><output id="fxPitO" class="num"></output></label><input type="range" id="fxPit" min="-25" max="25" step="1"></div>
       <div class="f r2"><span class="x" data-t="cBlur"></span><label class="sw"><input type="checkbox" id="fxBlur"><span></span></label></div>
       <div class="f"><label data-t="cSpot"></label><div class="seg" id="fxSpot"><button data-v="off" data-t="spotOff"></button><button data-v="zoom" data-t="spotZoom"></button><button data-v="always" data-t="spotAlways"></button></div></div>
       <div class="f"><label><span data-t="spotSize"></span><output id="fxSizeO" class="num"></output></label><input type="range" id="fxSize" min="0.08" max="0.4" step="0.01"></div>
+    </div>
+    <div class="pane" id="p-ptr" hidden>
+      <div class="f r2"><span class="x" data-t="cLaser"></span><label class="sw"><input type="checkbox" id="lzOn"><span></span></label></div>
+      <div class="f"><label data-t="laserColor"></label><div class="sw2" id="lzColor"></div></div>
+      <div class="f"><label><span data-t="laserSize"></span><output id="lzSizeO" class="num"></output></label><input type="range" id="lzSize" min="0.5" max="2.5" step="0.1"></div>
+      <div class="f r2"><span class="x" data-t="cLens"></span><label class="sw"><input type="checkbox" id="lnOn"><span></span></label></div>
+      <div class="f"><label data-t="lensType"></label><div class="seg" id="lnType"><button data-v="normal" data-t="lNormal"></button><button data-v="fisheye" data-t="lFish"></button></div></div>
+      <div class="f"><label data-t="lensLook"></label><div class="seg" id="lnLook"><button data-v="bare" data-t="lkBare"></button><button data-v="glass" data-t="lkGlass"></button><button data-v="handle" data-t="lkHandle"></button><button data-v="hand" data-t="lkHand"></button></div></div>
+      <div class="f"><label><span data-t="lensSize"></span><output id="lnSizeO" class="num"></output></label><input type="range" id="lnSize" min="0.1" max="0.38" step="0.01"></div>
+      <div class="f"><label><span data-t="lensPower"></span><output id="lnPowO" class="num"></output></label><input type="range" id="lnPow" min="1.2" max="3.5" step="0.1"></div>
+      <div class="f"><p class="hint" data-t="pathHint" style="padding-top:0"></p><div style="display:flex;gap:8px"><button class="btn gold sm" style="flex:1" id="pDraw" data-t="pathDraw"></button><button class="btn mint sm" id="pClear" data-t="pathClear"></button></div></div>
     </div>
     <div class="pane" id="p-taps" hidden>
       <div class="f r2"><span class="x" data-t="showTaps"></span><label class="sw"><input type="checkbox" id="tShow"><span></span></label></div>

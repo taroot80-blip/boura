@@ -12,7 +12,7 @@ async function init() {
   dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : (ev.duration || 1);
   const D0 = E.defaults(ev, dur);
   S = proj.settings || D0;
-  S.fx = Object.assign({}, D0.fx, S.fx || {}); S.taps = Object.assign({}, D0.taps, S.taps || {});
+  S.fx = Object.assign({}, D0.fx, S.fx || {}); S.path = S.path || []; S.taps = Object.assign({}, D0.taps, S.taps || {});
   if (!proj.settings) { // المؤثرات المختارة قبل التسجيل
     try {
       const fx = (JSON.parse(JSON.parse(Boura.state()).opts || '{}').fx) || {};
@@ -22,7 +22,7 @@ async function init() {
       if (fx.zoom) S.zoom.scale = fx.zoom; if (fx.speed) S.zoom.trans = fx.speed;
       if (fx.tap) S.taps.style = fx.tap; if (fx.frame) S.frame = fx.frame;
       if (fx.tapSize) S.taps.size = fx.tapSize; if (fx.q) S.exportQ = fx.q; if (fx.fmt) S.exportFmt = fx.fmt;
-      S.fx.motion3d = !!fx.motion3d; S.fx.blur = fx.blur !== false; S.fx.spot = fx.spot ? 'zoom' : 'off';
+      S.fx.motion3d = !!fx.motion3d; S.fx.blur = fx.blur !== false; S.fx.spot = fx.spot ? 'zoom' : 'off'; S.fx.laser = !!fx.laser; S.fx.lens = !!fx.lens;
     } catch {}
   }
   S.trim.end = Math.min(S.trim.end || dur, dur);
@@ -42,8 +42,14 @@ async function init() {
 const rebuild = () => P = E.buildPath(ev, S, dur);
 let saveT;
 function changed(o = {}) { if (o.path !== false) rebuild(); if (o.tl !== false) renderTl(); clearTimeout(saveT); saveT = setTimeout(() => Boura.save(id, JSON.stringify(S)), 400); }
-function size() { const { W, H } = E.outSize(S.aspect, 720, vid.videoWidth, vid.videoHeight); cv.width = W; cv.height = H; }
-function draw(t) { E.draw(ctx, cv.width, cv.height, t, { video: vid, ev, s: S, P }); }
+// دقة المعاينة تتبع حجم المساحة: 720 للهاتف و1080 للتابلت والآيباد
+function size() {
+  const st = cv.parentElement, big = Math.min(st.clientWidth, st.clientHeight) * (window.devicePixelRatio || 1) > 950;
+  const { W, H } = E.outSize(S.aspect, big ? 1080 : 720, vid.videoWidth, vid.videoHeight);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+}
+let tiltPv = 0; // أثناء تحريك منزلق الزاوية تظهر الإمالة كاملة حتى خارج التكبير
+function draw(t) { E.draw(ctx, cv.width, cv.height, t, { video: vid, ev, s: S, P, force3d: performance.now() < tiltPv }); }
 
 function loop() {
   if (!exporting) {
@@ -154,7 +160,25 @@ function bind() {
   sw('tShow', () => S.taps.show, v => S.taps.show = v, NP);
   seg('tStyle', () => S.taps.style, v => S.taps.style = v);
   sw('fx3d', () => S.fx.motion3d, v => S.fx.motion3d = v, NP);
-  range('fxAng', () => S.fx.angle, v => S.fx.angle = v, v => v + '°', NP);
+  const pv = () => tiltPv = performance.now() + 1200;
+  range('fxAng', () => S.fx.angle, v => { S.fx.angle = v; pv(); }, v => v + '°', NP);
+  range('fxPit', () => S.fx.pitch, v => { S.fx.pitch = v; pv(); }, v => (v > 0 ? '+' : '') + v + '°', NP);
+  seg('fxDir', () => S.fx.dir, v => { S.fx.dir = v; pv(); });
+  seg('fxTilt', () => S.fx.tilt, v => S.fx.tilt = v);
+  sw('lzOn', () => S.fx.laser, v => S.fx.laser = v, NP);
+  const lcols = ['#ff3b30', '#22C55E', '#38BDF8', '#F2B632', '#c084fc', '#ffffff'];
+  const lc = $('#lzColor'); lc.innerHTML = lcols.map(c => `<button data-v="${c}" style="background:${c}"></button>`).join('');
+  lc.querySelectorAll('button').forEach(b => b.onclick = () => { tick(); S.fx.laserColor = b.dataset.v; S.fx.laser = true; sync(); changed(NP); });
+  lc._s = () => lc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.fx.laserColor));
+  range('lzSize', () => S.fx.laserSize, v => S.fx.laserSize = v, v => '×' + v.toFixed(1), NP);
+  sw('lnOn', () => S.fx.lens, v => S.fx.lens = v, NP);
+  seg('lnType', () => S.fx.lensType, v => S.fx.lensType = v);
+  seg('lnLook', () => S.fx.lensLook, v => S.fx.lensLook = v);
+  range('lnSize', () => S.fx.lensSize, v => S.fx.lensSize = v, v => Math.round(v * 100) + '%', NP);
+  range('lnPow', () => S.fx.lensPower, v => S.fx.lensPower = v, v => '×' + v.toFixed(1), NP);
+  $('#pDraw').onclick = () => { tick(); arm(!armed); };
+  $('#pClear').onclick = () => { tick(); S.path = []; changed(NP); };
+  bindPath();
   sw('fxBlur', () => S.fx.blur, v => S.fx.blur = v, NP);
   seg('fxSpot', () => S.fx.spot, v => S.fx.spot = v);
   range('fxSize', () => S.fx.spotSize, v => S.fx.spotSize = v, v => Math.round(v * 100) + '%', NP);
@@ -174,11 +198,46 @@ function bind() {
   $$('.ptabs button').forEach(b => b.onclick = () => { tick(); tab(b.dataset.p); });
   $('#play').onclick = togglePlay; $('#add').onclick = addZoom; $('#exp').onclick = openExport;
   $('#back').onclick = () => { Boura.save(id, JSON.stringify(S)); location.href = 'index.html#lib'; };
-  window.addEventListener('resize', renderTl);
+  window.addEventListener('resize', () => { size(); renderTl(); });
 }
 function tab(p) { $$('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); $$('.pane').forEach(x => x.hidden = x.id !== 'p-' + p); }
 function sync() { $$('input,.seg,.sw2,.bgs').forEach(e => e._s && e._s()); }
-window.onBack = () => { if (exporting) return true; Boura.save(id, JSON.stringify(S)); location.href = 'index.html#lib'; return true; };
+window.onBack = () => { if (exporting) return true; if (armed) { arm(false); return true; } Boura.save(id, JSON.stringify(S)); location.href = 'index.html#lib'; return true; };
+
+// ---------- رسم مسار المؤشر يدويًا (لليزر والمكبّرة) ----------
+let armed = false, stroke = null;
+function arm(v) {
+  armed = v; const st = cv.parentElement; st.classList.toggle('arm', v);
+  st.querySelectorAll('.armTip').forEach(x => x.remove());
+  if (v) { const tip = document.createElement('div'); tip.className = 'armTip'; tip.textContent = T('pathOn'); st.appendChild(tip); if (!S.fx.laser && !S.fx.lens) { S.fx.laser = true; sync(); changed(NP); } }
+  $('#pDraw').textContent = T(v ? 'pathStop' : 'pathDraw');
+}
+function bindPath() {
+  // موضع الإصبع على الإطار النهائي (0..1) مع مراعاة احتواء اللوحة داخل مساحتها
+  const at = e => { const r = cv.getBoundingClientRect(), k = Math.min(r.width / cv.width, r.height / cv.height), w = cv.width * k, h = cv.height * k;
+    return { x: Math.max(0, Math.min(1, (e.clientX - r.left - (r.width - w) / 2) / w)), y: Math.max(0, Math.min(1, (e.clientY - r.top - (r.height - h) / 2) / h)) }; };
+  const put = e => {
+    const p = at(e), t = vid.currentTime, l = stroke.pts[stroke.pts.length - 1];
+    if (l && t - l.t < .012) { l.x = p.x; l.y = p.y; } else stroke.pts.push({ t, x: +p.x.toFixed(4), y: +p.y.toFixed(4), s: stroke.id });
+    // المسار الجديد يحلّ محلّ القديم في المدة نفسها، ويبقى الكل مرتبًا بالزمن
+    const a = stroke.pts[0].t, b = stroke.pts[stroke.pts.length - 1].t;
+    S.path = S.path.filter(q => q.s !== stroke.id && (q.t < a || q.t > b)).concat(stroke.pts).sort((x, y) => x.t - y.t);
+  };
+  const end = () => {
+    if (!stroke) return; const st = stroke; stroke = null; vid.pause();
+    if (st.pts.length < 2) S.path = S.path.filter(q => q.s !== st.id);
+    changed(NP);
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!armed || exporting) return; e.preventDefault(); audio(); actx.resume();
+    if (vid.currentTime >= S.trim.end - .1) vid.currentTime = S.trim.start;
+    stroke = { id: Date.now(), pts: [] }; put(e);
+    cv.setPointerCapture(e.pointerId); vid.play();
+  });
+  cv.addEventListener('pointermove', e => { if (stroke) put(e); });
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  vid.addEventListener('pause', () => stroke && end());
+}
 
 // ---------- التصدير ----------
 function openExport() {

@@ -70,6 +70,16 @@
     spotSize: ['حجم البقعة', 'Spot size'], theme: ['اللوحة', 'Theme'], version: ['الإصدار', 'Version'],
     thTasweeq: ['التسويقي', 'Marketing'], thGold: ['الذهبي', 'Gold'], thDark: ['الداكن', 'Dark'], thLight: ['الفاتح', 'Light'], saving: ['يحفظ في المعرض…', 'Saving to gallery…'],
     saved: ['حُفظ في المعرض: الأفلام/Boura ✓', 'Saved to Movies/Boura ✓'], share: ['شارك', 'Share'], open: ['افتح', 'Open'], done: ['تمّ', 'Done'],
+    cLaser: ['مؤشر ليزر', 'Laser pointer'], cLens: ['مكبّرة', 'Magnifier'], tPtr: ['المؤشر', 'Pointer'],
+    tiltDir: ['جهة الميلان', 'Tilt side'], dAuto: ['تلقائي', 'Auto'], dRight: ['الزاوية اليمنى', 'Right corner'], dLeft: ['الزاوية اليسرى', 'Left corner'],
+    tiltWhen: ['متى يميل', 'Tilt when'], pitch: ['ميل الزاوية لأعلى وأسفل', 'Corner tilt up/down'],
+    laserColor: ['لون الليزر', 'Laser colour'], laserSize: ['حجم الليزر', 'Laser size'],
+    lensType: ['نوع العدسة', 'Lens type'], lNormal: ['عادية', 'Normal'], lFish: ['عين السمكة', 'Fisheye'],
+    lensLook: ['شكل المكبّرة', 'Magnifier look'], lkBare: ['تكبير فقط', 'Zoom only'], lkGlass: ['زجاجية', 'Glass'], lkHandle: ['بمقبض', 'Handle'], lkHand: ['مقبض ويد', 'Handle + hand'],
+    lensSize: ['حجم المكبّرة', 'Magnifier size'], lensPower: ['قوة التكبير', 'Magnification'],
+    pathDraw: ['ارسم مسار المؤشر بإصبعك', 'Draw the pointer path'], pathStop: ['أوقف الرسم', 'Stop drawing'], pathClear: ['امسح المسار', 'Clear path'],
+    pathHint: ['المؤشر يتبع لمساتك تلقائيًا. ولمسار خاص: اضغط «ارسم» ثم حرّك إصبعك على المعاينة، والفيديو يمشي ما دام إصبعك عليها.', 'The pointer follows your taps. For a custom path, press Draw and drag on the preview; the video plays while your finger is down.'],
+    pathOn: ['حرّك إصبعك على المعاينة', 'Drag on the preview'],
     cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
   };
   let lang = 'ar';
@@ -85,7 +95,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ version: '1.4.0', mic: true, notif: true, overlay: true, touch: mock.touch, touchAvail: localStorage.touchAvail !== '0', recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.5.0', mic: true, notif: true, overlay: true, touch: mock.touch, touchAvail: localStorage.touchAvail !== '0', recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },

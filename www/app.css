@@ -24,6 +24,7 @@
 .fontMenu button.on small{color:#ddd}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
+body{padding-inline:env(safe-area-inset-left,0) env(safe-area-inset-right,0)}
 body{font-family:var(--ff);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 [hidden]{display:none!important}
@@ -121,3 +122,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 .rpSteps span.done::before{content:"✓ "}
 .rpMeta{display:flex;gap:14px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
 .rpMeta b{color:var(--ink)}
+
+/* الشاشات الواسعة: الورقة السفلية وقائمة الخطوط لا تتمددان بعرض التابلت */
+@media (min-width:700px){
+  .sheet{left:50%;right:auto;width:min(620px,92vw);transform:translateX(-50%);animation:upC .38s var(--ease-out)}
+  .fontMenu{left:auto;right:auto;inset-inline-end:16px;width:min(400px,90vw)}
+  .toast{font-size:17px}
+}
+@keyframes upC{from{transform:translate(-50%,100%)}}
+@media (min-width:700px) and (min-height:700px){
+  body{font-size:17px}
+  .btn{min-height:52px;font-size:17px}.btn.sm{min-height:42px;font-size:15px}
+  .seg button{min-height:42px;font-size:15px}
+  .hb{height:40px;font-size:15px}
+  .chips button{min-height:44px;font-size:15px}
+}

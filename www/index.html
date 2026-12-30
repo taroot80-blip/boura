@@ -39,7 +39,7 @@
 .field{padding:10px 0;border-top:1px solid var(--line)}
 .field:first-of-type{border-top:0}
 .field>label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
-.lib{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px;max-width:1180px;margin-inline:auto}
 .item{position:relative;overflow:hidden;border-radius:18px;background:var(--card);border:1px solid var(--line);animation:pop .45s var(--ease-out) both;transition:transform .15s var(--ease-out)}
 .item:active{transform:scale(.97)}
 .item .th{aspect-ratio:9/14;background:linear-gradient(160deg,var(--g1),var(--g3));display:block;width:100%;object-fit:cover}
@@ -74,6 +74,36 @@
 .tile small{font-size:12px;color:var(--sub)}
 .tile .seg{background:var(--card)}
 #fxCard .seg button{min-height:34px;font-size:13px}
+
+/* التكيّف: تابلت وآيباد (عمودان)، وهاتف عرضي (رأس مضغوط) */
+.hero{padding-inline:max(20px,calc((100% - 1140px)/2))}
+.wrap{max-width:1180px;margin-inline:auto}
+.wrap>p{grid-column:1/-1}
+@media (min-width:700px){
+  .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;padding:20px}
+  .wrap .sec{margin-top:0}
+  #fxCard{grid-row:span 2}
+  .tabs{grid-template-columns:repeat(3,minmax(0,220px));justify-content:center}
+  .item .th{aspect-ratio:9/13}
+}
+@media (min-width:1000px){.tiles{display:grid;grid-template-columns:1fr 1fr}}
+@media (min-width:700px) and (min-height:700px){
+  .brand h1{font-size:34px}.logo{width:58px;height:58px}.tag{font-size:19px}
+  .recBtn{width:172px;height:172px}.recBtn i{width:54px;height:54px}.recLbl{font-size:21px}
+  .sec{padding:20px}.sec h2{font-size:19px}.row .tx b{font-size:17px}.row .tx small{font-size:14px}
+  #fxCard .seg button{min-height:42px;font-size:15px}.tile label{font-size:15px}
+  .tabs button{font-size:15px}.tabs button svg{width:28px;height:28px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .hero{display:grid;grid-template-columns:1fr auto;column-gap:20px;align-items:center;padding-top:calc(var(--top) + 8px);padding-bottom:12px}
+  .hero .hdrBtns{grid-column:1;margin-bottom:2px}
+  .hero .brand{grid-column:1}.hero .tag{grid-column:1;margin-top:4px;font-size:15px}
+  .hero .recWrap{grid-column:2;grid-row:1/4;margin:0;padding:8px 12px 0}
+  .hero .recLbl{grid-column:2;margin-top:6px;font-size:15px}
+  .recBtn{width:84px;height:84px;box-shadow:0 5px 0 #8a6420,0 10px 22px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.4)}.recBtn i{width:28px;height:28px}
+  .tabs{height:calc(var(--bot) + 52px)}.tabs button{flex-direction:row;gap:8px}
+  .page{bottom:calc(var(--bot) + 52px)}
+}
 </style>
 </head>
 <body>
@@ -95,7 +125,7 @@
       <p class="fxd" data-t="fxD"></p>
       <div class="chips" id="chips">
         <button data-k="autoZoom" data-t="cAuto"></button><button data-k="follow" data-t="cFollow"></button><button data-k="taps" data-t="cTaps"></button>
-        <button data-k="motion3d" data-t="c3d"></button><button data-k="blur" data-t="cBlur"></button><button data-k="spot" data-t="cSpot"></button>
+        <button data-k="motion3d" data-t="c3d"></button><button data-k="blur" data-t="cBlur"></button><button data-k="spot" data-t="cSpot"></button><button data-k="laser" data-t="cLaser"></button><button data-k="lens" data-t="cLens"></button>
       </div>
       <div class="tiles">
         <div class="tile"><label data-t="lZoom"></label><div class="seg" id="pZoom" dir="ltr"><button data-v="1.5">1.5x</button><button data-v="1.9">1.9x</button><button data-v="2.5">2.5x</button><button data-v="3">3x</button></div></div>

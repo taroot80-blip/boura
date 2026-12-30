@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let opts = Object.assign({ mic: true, bubble: true, countdown: 3, quality: 1080, fps: 60 }, JSON.parse(JSON.parse(Boura.state()).opts || '{}'));
-opts.fx = Object.assign({ autoZoom: true, follow: true, taps: true, motion3d: false, blur: true, spot: false, zoom: 1.9, speed: 0.7, tap: 'ripple', tapSize: 1, frame: 'dark', q: 'mid', fmt: 'mp4' }, opts.fx || {});
+opts.fx = Object.assign({ autoZoom: true, follow: true, taps: true, motion3d: false, blur: true, spot: false, laser: false, lens: false, zoom: 1.9, speed: 0.7, tap: 'ripple', tapSize: 1, frame: 'dark', q: 'mid', fmt: 'mp4' }, opts.fx || {});
 const FSEGS = [['#pZoom', 'zoom', Number], ['#pSpeed', 'speed', Number], ['#pTap', 'tap', String], ['#pTapSize', 'tapSize', Number], ['#pFrame', 'frame', String], ['#pQ', 'q', String], ['#pFmt', 'fmt', String]];
 const FHINT = { mp4: 'hMp4', hevc: 'hHevc', webm: 'hWebm', av1: 'hAv1' };
 const saveOpts = () => Boura.saveOpts(JSON.stringify(opts));

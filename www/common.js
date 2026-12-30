@@ -70,7 +70,7 @@
     spotSize: ['حجم البقعة', 'Spot size'], theme: ['اللوحة', 'Theme'], version: ['الإصدار', 'Version'],
     thTasweeq: ['التسويقي', 'Marketing'], thGold: ['الذهبي', 'Gold'], thDark: ['الداكن', 'Dark'], thLight: ['الفاتح', 'Light'], saving: ['يحفظ في المعرض…', 'Saving to gallery…'],
     saved: ['حُفظ في المعرض: الأفلام/Boura ✓', 'Saved to Movies/Boura ✓'], share: ['شارك', 'Share'], open: ['افتح', 'Open'], done: ['تمّ', 'Done'],
-    cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
+    cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], vidFail: ['تعذّر فتح هذا التسجيل. أعد التسجيل من جديد.', 'This recording could not be opened. Please record again.'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
   };
   let lang = 'ar';
   window.T = k => (STR[k] || [k, k])[lang === 'en' ? 1 : 0];
@@ -85,7 +85,7 @@
   if (!window.Boura) {
     const mock = { lang: 'ar', opts: '{}', touch: false };
     window.Boura = {
-      state: () => JSON.stringify({ version: '1.4.0', mic: true, notif: true, overlay: true, touch: mock.touch, touchAvail: localStorage.touchAvail !== '0', recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
+      state: () => JSON.stringify({ version: '1.4.1', mic: true, notif: true, overlay: true, touch: mock.touch, touchAvail: localStorage.touchAvail !== '0', recording: false, lang: localStorage.lang || 'ar', opts: localStorage.opts || '{}' }),
       setLang: l => localStorage.lang = l, saveOpts: j => localStorage.opts = j,
       requestPerms() {}, openOverlay() {}, openTouch() { mock.touch = true; }, openAppInfo() {},
       startRecording() { toast('(تجربة) يبدأ التسجيل'); },

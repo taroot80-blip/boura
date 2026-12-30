@@ -7,8 +7,13 @@ async function init() {
   proj = JSON.parse(Boura.load(id) || 'null');
   if (!proj) { toast(T('expFail'), true); return; }
   ev = proj.events;
-  vid.src = proj.url;
-  await new Promise(r => { vid.onloadedmetadata = r; vid.onerror = r; });
+  const openVid = src => new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); vid.src = src; vid.load(); });
+  let ok = await openVid(proj.url);
+  if (!ok) { // احتياط: إن تعذّر الفتح بالتدفق المجزّأ نحمّل الملف كاملًا
+    try { const b = await (await fetch(proj.url)).blob(); ok = await openVid(URL.createObjectURL(b)); } catch {}
+  }
+  vid.onloadedmetadata = vid.onerror = null;
+  if (!ok) { $('#loading').innerHTML = '<span>' + T('vidFail') + '</span>'; toast(T('vidFail'), true); return; }
   dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : (ev.duration || 1);
   const D0 = E.defaults(ev, dur);
   S = proj.settings || D0;

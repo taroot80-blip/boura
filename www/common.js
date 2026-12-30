@@ -80,6 +80,7 @@
     pathDraw: ['ارسم مسار المؤشر بإصبعك', 'Draw the pointer path'], pathStop: ['أوقف الرسم', 'Stop drawing'], pathClear: ['امسح المسار', 'Clear path'],
     pathHint: ['المؤشر يتبع لمساتك تلقائيًا. ولمسار خاص: اضغط «ارسم» ثم حرّك إصبعك على المعاينة، والفيديو يمشي ما دام إصبعك عليها.', 'The pointer follows your taps. For a custom path, press Draw and drag on the preview; the video plays while your finger is down.'],
     pathOn: ['حرّك إصبعك على المعاينة', 'Drag on the preview'],
+    modeAuto: ['تلقائي', 'Auto'], modeMan: ['يدوي', 'Manual'], modeAutoOn: ['المظهر يتبع وضع الجهاز الداكن والفاتح', 'Theme follows the device'], modeManOn: ['المظهر يدوي: اختر اللوحة بزرّها', 'Manual theme: pick with the palette button'],
     cancel: ['إلغاء', 'Cancel'], expFail: ['تعذّر التصدير', 'Export failed'], trimHint: ['اسحب المقبضين الذهبيين للقص', 'Drag the gold handles to trim'],
   };
   let lang = 'ar';
@@ -111,12 +112,27 @@
   const THEMES = ['tasweeq', 'gold', 'dark', 'light'], TN = { tasweeq: 'thTasweeq', gold: 'thGold', dark: 'thDark', light: 'thLight' };
   const FONTS = [['tajawal', 'تجوال', 'Tajawal'], ['cairo', 'القاهرة', 'Cairo'], ['almarai', 'المراعي', 'Almarai'], ['changa', 'شانغا', 'Changa'], ['amiri', 'أميري', 'Amiri'], ['noto', 'النسخ', 'Noto Naskh Arabic'], ['el', 'المسيري', 'El Messiri'], ['markazi', 'مركزي', 'Markazi Text']];
   let theme = localStorage.theme || 'tasweeq', font = localStorage.font || 'tajawal';
+  // المظهر: تكيفي يتبع وضع الجهاز (داكن/فاتح) أو يدوي بزر اللوحات الأربع
+  const DARKS = ['gold', 'dark'], mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  let mode = localStorage.themeMode || 'manual', sysDark = 'dark' in st ? !!st.dark : !!(mq && mq.matches);
+  const autoTheme = () => sysDark ? (localStorage.themeDark || 'dark') : (localStorage.themeLight || 'tasweeq');
   const applyLook = () => {
+    if (mode === 'auto') theme = autoTheme();
     document.documentElement.dataset.theme = theme; document.documentElement.dataset.font = font;
     document.querySelectorAll('[data-themename]').forEach(e => e.textContent = T(TN[theme]));
     document.querySelectorAll('[data-fontname]').forEach(e => e.textContent = (FONTS.find(f => f[0] === font) || FONTS[0])[1]);
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   };
-  window.cycleTheme = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; localStorage.theme = theme; applyLook(); try { Boura.vibrate(12); } catch {} };
+  // زر اللوحات: في الوضع التكيفي يغيّر لوحة الوضع الحالي فقط (داكنتان أو فاتحتان)، وفي اليدوي يدور على الأربع
+  window.cycleTheme = () => {
+    if (mode === 'auto') { const set = sysDark ? DARKS : THEMES.filter(x => !DARKS.includes(x)); theme = set[(set.indexOf(theme) + 1) % set.length]; }
+    else theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    localStorage.theme = theme; localStorage[DARKS.includes(theme) ? 'themeDark' : 'themeLight'] = theme;
+    applyLook(); try { Boura.vibrate(12); } catch {}
+  };
+  window.setThemeMode = m => { mode = m === 'auto' ? 'auto' : 'manual'; localStorage.themeMode = mode; if (mode === 'manual') theme = localStorage.theme || theme; applyLook(); toast(T(mode === 'auto' ? 'modeAutoOn' : 'modeManOn')); try { Boura.vibrate(12); } catch {} };
+  window.onUiMode = d => { sysDark = !!d; applyLook(); };
+  if (mq && !('dark' in st)) mq.addEventListener('change', e => window.onUiMode(e.matches));
   window.openFonts = () => {
     document.querySelectorAll('.fontMenu').forEach(m => m.remove());
     const m = document.createElement('div'); m.className = 'fontMenu';

@@ -115,6 +115,13 @@ public class MainActivity extends Activity {
         });
     }
 
+    // وضع الجهاز الداكن أو الفاتح، للمظهر التكيفي
+    boolean isNight() { return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES; }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        js("window.onUiMode&&onUiMode(" + ((c.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) + ")");
+    }
+
     void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
 
     // ---------- الخادم المحلي ----------
@@ -232,6 +239,7 @@ public class MainActivity extends Activity {
                 o.put("opts", prefs.getString("opts", "{}"));
                 o.put("sdk", android.os.Build.VERSION.SDK_INT);
                 o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                try { o.put("dark", isNight()); } catch (Exception ignored) {}
                 try { o.put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName); } catch (Exception ignored) {}
                 return o.toString();
             } catch (Exception e) { return "{}"; }

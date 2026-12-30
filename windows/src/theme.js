@@ -1,15 +1,27 @@
 // أربع لوحات عرض يتنقل بينها زر واحد
 (function () {
   const T = [['gold', 'الذهبي'], ['tasweeq', 'التسويقي'], ['dark', 'الداكن'], ['light', 'الفاتح']];
-  let cur = new URLSearchParams(location.search).get('theme') || localStorage.theme || 'gold';
-  const apply = () => { document.documentElement.dataset.theme = cur; document.querySelectorAll('.themeBtn span').forEach(s => s.textContent = (T.find(t => t[0] === cur) || T[0])[1]); };
-  apply();
-  window.cycleTheme = () => {
-    const i = T.findIndex(t => t[0] === cur); cur = T[(i + 1) % T.length][0]; localStorage.theme = cur;
-    document.documentElement.style.transition = 'none';
-    document.body.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-    apply();
+  const qs = new URLSearchParams(location.search);
+  let cur = qs.get('theme') || localStorage.theme || 'gold';
+  // المظهر: تكيفي يتبع وضع ويندوز (داكن/فاتح) أو يدوي بزر اللوحات الأربع
+  const DARKS = ['gold', 'dark'], mq = matchMedia('(prefers-color-scheme: dark)');
+  let mode = qs.get('mode') || localStorage.themeMode || 'manual';
+  const autoTheme = () => mq.matches ? (localStorage.themeDark || 'gold') : (localStorage.themeLight || 'tasweeq');
+  const apply = () => {
+    if (mode === 'auto') cur = autoTheme();
+    document.documentElement.dataset.theme = cur; document.querySelectorAll('.themeBtn span').forEach(s => s.textContent = (T.find(t => t[0] === cur) || T[0])[1]);
+    document.querySelectorAll('.tm2 button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   };
+  apply();
+  const flash = () => { document.documentElement.style.transition = 'none'; document.body.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); };
+  // زر اللوحات: في التلقائي يبدّل لوحة الوضع الحالي فقط (داكنتان أو فاتحتان)، وفي اليدوي يدور على الأربع
+  window.cycleTheme = () => {
+    const set = mode === 'auto' ? T.filter(t => DARKS.includes(t[0]) === mq.matches) : T;
+    cur = set[(set.findIndex(t => t[0] === cur) + 1) % set.length][0]; localStorage.theme = cur; localStorage[DARKS.includes(cur) ? 'themeDark' : 'themeLight'] = cur;
+    flash(); apply();
+  };
+  window.setThemeMode = m => { mode = m === 'auto' ? 'auto' : 'manual'; localStorage.themeMode = mode; if (mode === 'manual') cur = localStorage.theme || cur; flash(); apply(); };
+  mq.addEventListener('change', apply);
   // الخطوط المعتمدة: القاهرة وتجوال والمراعي وشانغا وأميري والنسخ والمسيري ومركزي
   const FONTS = [['cairo', 'القاهرة', 'Cairo'], ['tajawal', 'تجوال', 'Tajawal'], ['almarai', 'المراعي', 'Almarai'], ['changa', 'شانغا', 'Changa'],
     ['amiri', 'أميري', 'Amiri'], ['noto', 'النسخ', 'Noto Naskh Arabic'], ['el', 'المسيري', 'El Messiri'], ['markazi', 'مركزي', 'Markazi Text']];
@@ -34,6 +46,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     apply(); applyFont();
     document.querySelectorAll('.themeBtn').forEach(b => b.onclick = window.cycleTheme);
+    document.querySelectorAll('.tm2 button').forEach(b => b.onclick = () => window.setThemeMode(b.dataset.mode));
     document.querySelectorAll('.fontBtn').forEach(b => b.onclick = e => { e.stopPropagation(); openFonts(b); });
     if (new URLSearchParams(location.search).get('fontmenu')) setTimeout(() => openFonts(document.querySelector('.fontBtn')), 300);
   });

@@ -27,7 +27,7 @@ async function init() {
   dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : ev.duration;
   const D0 = E.defaultSettings({ duration: dur });
   S = proj.settings || D0;
-  S.fx = Object.assign({}, D0.fx, S.fx || {});
+  S.fx = Object.assign({}, D0.fx, S.fx || {}); S.path = S.path || [];
   S.cursor = Object.assign({}, D0.cursor, S.cursor || {});
   S.trim.end = Math.min(S.trim.end || dur, dur);
   if (!proj.settings && ev.prefs) {
@@ -49,6 +49,8 @@ async function init() {
     if (pr.motion3d) S.fx.motion3d = true;
     if (pr.blur === false) { S.fx.blurCam = false; S.fx.blurCursor = false; }
     if (pr.spot) S.fx.spot = 'zoom';
+    if (pr.laser) S.fx.laser = true;
+    if (pr.lens) S.fx.lens = true;
     if (pr.sound) S.cursor.sound = true;
   }
   if (!proj.settings && S.zoom.auto) S.segments = E.autoSegments(ev, S, dur);
@@ -77,10 +79,13 @@ function undo() { if (!undoStack.length) return; S = JSON.parse(undoStack.pop())
 
 // ---------------- اللوحة ----------------
 function sizeCanvas() {
-  const { W, H } = E.outputSize(S.aspect, 720, vid.videoWidth, vid.videoHeight);
-  cv.width = W; cv.height = H;
+  // دقة المعاينة تتبع حجم النافذة: 720 للنوافذ العادية و1080 للشاشات الكبيرة
+  const st = cv.parentElement, big = Math.min(st.clientWidth, st.clientHeight) * (window.devicePixelRatio || 1) > 950;
+  const { W, H } = E.outputSize(S.aspect, big ? 1080 : 720, vid.videoWidth, vid.videoHeight);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
 }
-function draw(t) { E.drawFrame(ctx, cv.width, cv.height, t, { videos, cam: hasCam ? camv : null, ev, s: S, P, camOffset: ev.camOffset }); }
+let tiltPv = 0; // أثناء تحريك منزلق الزاوية تظهر الإمالة كاملة حتى خارج التكبير
+function draw(t) { E.drawFrame(ctx, cv.width, cv.height, t, { videos, cam: hasCam ? camv : null, ev, s: S, P, camOffset: ev.camOffset, force3d: performance.now() < tiltPv }); }
 
 function loop() {
   if (!exporting) {
@@ -271,7 +276,23 @@ function bindUI() {
   bindSwitch('cSound', () => S.cursor.sound, v => { S.cursor.sound = v; if (v) { ensureAudio(); actx.resume(); tickSound(); } }, NP);
   // المؤثرات
   bindSwitch('fx3d', () => S.fx.motion3d, v => S.fx.motion3d = v, NP);
-  bindRange('fxAng', () => S.fx.angle, v => S.fx.angle = v, v => v + '°', NP);
+  const pv = () => tiltPv = performance.now() + 1200;
+  bindRange('fxAng', () => S.fx.angle, v => { S.fx.angle = v; pv(); }, v => v + '°', NP);
+  bindRange('fxPit', () => S.fx.pitch, v => { S.fx.pitch = v; pv(); }, v => (v > 0 ? '+' : '') + v + '°', NP);
+  bindOpts('fxDir', () => S.fx.dir, v => { S.fx.dir = v; pv(); });
+  bindOpts('fxTilt', () => S.fx.tilt, v => S.fx.tilt = v);
+  // الليزر والمكبّرة
+  bindSwitch('lzOn', () => S.fx.laser, v => S.fx.laser = v, NP);
+  bindSwatches('lzColor', () => S.fx.laserColor, v => { S.fx.laserColor = v; S.fx.laser = true; $('#lzOn').checked = true; });
+  bindRange('lzSize', () => S.fx.laserSize, v => S.fx.laserSize = v, v => '×' + v.toFixed(1), NP);
+  bindSwitch('lnOn', () => S.fx.lens, v => S.fx.lens = v, NP);
+  bindOpts('lnType', () => S.fx.lensType, v => S.fx.lensType = v);
+  bindOpts('lnLook', () => S.fx.lensLook, v => S.fx.lensLook = v);
+  bindRange('lnSize', () => S.fx.lensSize, v => S.fx.lensSize = v, v => Math.round(v * 100) + '٪', NP);
+  bindRange('lnPow', () => S.fx.lensPower, v => S.fx.lensPower = v, v => '×' + v.toFixed(1), NP);
+  $('#pDraw').onclick = () => arm(!armed);
+  $('#pClear').onclick = () => { pushUndo(); S.path = []; changed(NP); };
+  bindPath();
   bindSwitch('fxBlurCam', () => S.fx.blurCam, v => S.fx.blurCam = v, NP);
   bindSwitch('fxBlurCur', () => S.fx.blurCursor, v => S.fx.blurCursor = v, NP);
   bindOpts('fxSpot', () => S.fx.spot, v => S.fx.spot = v);
@@ -304,7 +325,7 @@ function bindUI() {
   $('#folder').onclick = () => api.openFolder(dir);
   $('#exportBtn').onclick = openExport;
   vid.onplay = vid.onpause = setPlayIcon;
-  window.addEventListener('resize', () => renderTimeline());
+  window.addEventListener('resize', () => { sizeCanvas(); renderTimeline(); });
   document.addEventListener('keydown', e => {
     if (e.target.matches('input[type=text],input[type=number],select')) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
@@ -314,6 +335,37 @@ function bindUI() {
     else if (e.key === 'ArrowLeft') vid.currentTime = Math.max(0, vid.currentTime - (e.shiftKey ? 1 : 1 / 30));
     else if (e.key === 'ArrowRight') vid.currentTime = Math.min(dur, vid.currentTime + (e.shiftKey ? 1 : 1 / 30));
   });
+}
+// ---------------- رسم مسار المؤشر يدويًا (لليزر والمكبّرة) ----------------
+let armed = false, stroke = null;
+function arm(v) {
+  armed = v; const st = cv.parentElement; st.classList.toggle('arm', v);
+  st.querySelectorAll('.armTip').forEach(x => x.remove());
+  if (v) { const tip = document.createElement('div'); tip.className = 'armTip'; tip.textContent = 'اسحب بالفأرة على المعاينة'; st.appendChild(tip); if (!S.fx.laser && !S.fx.lens) { S.fx.laser = true; syncUI(); changed(NP); } }
+  $('#pDraw').textContent = v ? '■ أوقف الرسم' : '✎ ارسم المسار';
+}
+function bindPath() {
+  const at = e => { const r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+  const put = e => {
+    const p = at(e), t = vid.currentTime, l = stroke.pts[stroke.pts.length - 1];
+    if (l && t - l.t < .012) { l.x = p.x; l.y = p.y; } else stroke.pts.push({ t, x: +p.x.toFixed(4), y: +p.y.toFixed(4), s: stroke.id });
+    // المسار الجديد يحلّ محلّ القديم في المدة نفسها، ويبقى الكل مرتبًا بالزمن
+    const a = stroke.pts[0].t, b = stroke.pts[stroke.pts.length - 1].t;
+    S.path = S.path.filter(q => q.s !== stroke.id && (q.t < a || q.t > b)).concat(stroke.pts).sort((x, y) => x.t - y.t);
+  };
+  const end = () => {
+    if (!stroke) return; const st = stroke; stroke = null; if (!vid.paused) togglePlay();
+    if (st.pts.length < 2) S.path = S.path.filter(q => q.s !== st.id);
+    changed(NP);
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!armed || exporting) return; e.preventDefault(); pushUndo();
+    if (vid.currentTime >= S.trim.end - .1) vid.currentTime = S.trim.start;
+    stroke = { id: Date.now(), pts: [] }; put(e);
+    cv.setPointerCapture(e.pointerId); if (vid.paused) togglePlay();
+  });
+  cv.addEventListener('pointermove', e => { if (stroke) put(e); });
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 }
 function switchTab(n) { $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n)); $$('.tab').forEach(t => t.hidden = t.id !== 'tab-' + n); }
 function syncUI() { $$('input,.opts,.swatches,#bgGrid').forEach(el => el._sync && el._sync()); $('#bgColor').value = S.bg.color || '#1a120b'; }

@@ -16,6 +16,7 @@
     <div class="ttl"><b id="pname">…</b><small class="dim" id="pinfo"></small></div>
     <div class="sp"></div>
     <button class="btn sm ghost fontBtn" title="اختر الخط"><b>خ</b><span>القاهرة</span></button>
+    <span class="tm2"><button data-mode="auto" title="المظهر يتبع وضع ويندوز الداكن والفاتح">تلقائي</button><button data-mode="manual" title="اختر اللوحة بزرّها">يدوي</button></span>
     <button class="btn sm ghost themeBtn" title="بدّل لوحة العرض"><i></i><span>الذهبي</span></button>
     <button class="btn sm ghost" id="undo" title="تراجع (Ctrl+Z)" disabled>↶ تراجع</button>
     <button class="btn sm ghost" id="folder">📁 المجلد</button>
@@ -38,6 +39,7 @@
       <button data-tab="zoom" class="on">التكبير</button>
       <button data-tab="cursor">المؤشر</button>
       <button data-tab="fx">المؤثرات</button>
+      <button data-tab="ptr">ليزر ومكبّرة</button>
       <button data-tab="bg">الخلفية</button>
       <button data-tab="cam">الكاميرا</button>
     </nav>
@@ -65,12 +67,27 @@
       </div>
       <div class="tab" id="tab-fx" hidden>
         <div class="field row2"><div><b>حركة ثلاثية الأبعاد</b><small>يميل الإطار نحو مكان التركيز أثناء التكبير</small></div><label class="switch"><input type="checkbox" id="fx3d"><span></span></label></div>
-        <div class="field"><label>زاوية الميلان <output id="fxAngO"></output></label><input type="range" id="fxAng" min="4" max="25" step="1"></div>
+        <div class="field"><label>جهة الميلان</label><div class="opts" id="fxDir"><button data-v="auto">تلقائي</button><button data-v="right">الزاوية اليمنى</button><button data-v="left">الزاوية اليسرى</button></div></div>
+        <div class="field"><label>متى يميل</label><div class="opts" id="fxTilt"><button data-v="zoom">أثناء التكبير</button><button data-v="always">دائمًا</button></div></div>
+        <div class="field"><label>زاوية الميلان <output id="fxAngO"></output></label><input type="range" id="fxAng" min="4" max="45" step="1"></div>
+        <div class="field"><label>ميل الزاوية لأعلى وأسفل <output id="fxPitO"></output></label><input type="range" id="fxPit" min="-25" max="25" step="1"></div>
         <div class="field row2"><div><b>تمويه حركة الكاميرا</b><small>أثناء التكبير والتنقل</small></div><label class="switch"><input type="checkbox" id="fxBlurCam"><span></span></label></div>
         <div class="field row2"><div><b>تمويه حركة المؤشر</b><small>ذيل خفيف حين يسرع المؤشر</small></div><label class="switch"><input type="checkbox" id="fxBlurCur"><span></span></label></div>
         <div class="field"><label>بقعة الضوء حول المؤشر</label><div class="opts" id="fxSpot"><button data-v="off">بلا</button><button data-v="zoom">أثناء التكبير</button><button data-v="always">دائمًا</button></div></div>
         <div class="field"><label>حجم البقعة <output id="fxSpotSizeO"></output></label><input type="range" id="fxSpotSize" min="0.08" max="0.45" step="0.01"></div>
         <div class="field"><label>تعتيم ما حولها <output id="fxSpotDimO"></output></label><input type="range" id="fxSpotDim" min="0.2" max="0.85" step="0.05"></div>
+      </div>
+      <div class="tab" id="tab-ptr" hidden>
+        <div class="field row2"><div><b>مؤشر ليزر</b><small>نقطة متوهجة بذيل تتبع الفأرة</small></div><label class="switch"><input type="checkbox" id="lzOn"><span></span></label></div>
+        <div class="field"><label>لون الليزر</label><div class="swatches" id="lzColor"></div></div>
+        <div class="field"><label>حجم الليزر <output id="lzSizeO"></output></label><input type="range" id="lzSize" min="0.5" max="2.5" step="0.1"></div>
+        <div class="field row2"><div><b>مكبّرة</b><small>عدسة تكبّر ما تحت المؤشر</small></div><label class="switch"><input type="checkbox" id="lnOn"><span></span></label></div>
+        <div class="field"><label>نوع العدسة</label><div class="opts" id="lnType"><button data-v="normal">عادية</button><button data-v="fisheye">عين السمكة</button></div></div>
+        <div class="field"><label>شكل المكبّرة</label><div class="opts grid2" id="lnLook"><button data-v="bare">تكبير فقط</button><button data-v="glass">زجاجية</button><button data-v="handle">بمقبض</button><button data-v="hand">مقبض ويد</button></div></div>
+        <div class="field"><label>حجم المكبّرة <output id="lnSizeO"></output></label><input type="range" id="lnSize" min="0.1" max="0.38" step="0.01"></div>
+        <div class="field"><label>قوة التكبير <output id="lnPowO"></output></label><input type="range" id="lnPow" min="1.2" max="3.5" step="0.1"></div>
+        <div class="empty">الليزر والمكبّرة يتبعان الفأرة تلقائيًا. ولمسار خاص: اضغط «ارسم المسار» ثم اسحب بالفأرة على المعاينة، والفيديو يمشي ما دام الزر مضغوطًا.</div>
+        <div class="row2"><button class="btn sm primary" id="pDraw" style="flex:1">✎ ارسم المسار</button><button class="btn sm" id="pClear">امسح المسار</button></div>
       </div>
       <div class="tab" id="tab-bg" hidden>
         <div class="field"><label>الخلفية</label><div class="bgGrid" id="bgGrid"></div></div>

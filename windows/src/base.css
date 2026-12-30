@@ -109,3 +109,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .fontMenu button:hover{background:var(--hover)}
 .fontMenu button.on{background:var(--gold);color:var(--onGold)}
 .fontMenu button.on small{color:var(--onGold);opacity:.8}
+
+/* زرّا المظهر: تلقائي يتبع وضع ويندوز، أو يدوي */
+.tm2{display:inline-flex;gap:2px;padding:3px;border-radius:12px;border:1px solid var(--line);background:var(--field)}
+.tm2 button{min-height:28px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 13px var(--ff);cursor:pointer;transition:background-color .2s,color .2s,transform .12s var(--ease-out)}
+.tm2 button:active{transform:scale(.94)}
+.tm2 button.on{background:var(--gold);color:var(--onGold);font-weight:700}

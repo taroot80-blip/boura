@@ -69,7 +69,7 @@ function runFfmpeg(args, onProgress) {
 // ---------- النوافذ ----------
 function createMain() {
   mainWin = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 1040, minHeight: 680,
+    width: 1280, height: 820, minWidth: 720, minHeight: 520,
     backgroundColor: '#0b0805', title: 'بؤرة ' + app.getVersion(), show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),

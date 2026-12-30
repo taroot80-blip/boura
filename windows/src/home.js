@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const api = window.bu2ra;
 let sources = [], selected = null, countdown = 3, srcKind = 'screen';
-const prefs = Object.assign({ hideSys: true, autoZoom: true, follow: true, trans: 0.75, smooth: true, motion3d: false, blur: true, spot: false, sound: false, keys: true, bg: true, zoomScale: 2, smoothVal: 0.65, cursorSize: 1.6, fps: 60, exportQ: 'mid', cursorStyle: 'light', click: 'ripple', fmt: 'mp4', frame: true }, JSON.parse(localStorage.prefs || '{}'));
+const prefs = Object.assign({ hideSys: true, autoZoom: true, follow: true, trans: 0.75, smooth: true, motion3d: false, blur: true, spot: false, laser: false, lens: false, sound: false, keys: true, bg: true, zoomScale: 2, smoothVal: 0.65, cursorSize: 1.6, fps: 60, exportQ: 'mid', cursorStyle: 'light', click: 'ripple', fmt: 'mp4', frame: true }, JSON.parse(localStorage.prefs || '{}'));
 if (prefs.ripple === false && !localStorage.migr) { prefs.click = 'none'; } localStorage.migr = 1;
 const savePrefs = () => localStorage.prefs = JSON.stringify(prefs);
 

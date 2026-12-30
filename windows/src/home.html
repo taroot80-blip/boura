@@ -115,6 +115,15 @@ header h1{font-size:26px}
 .tile .seg button{min-height:28px;font-size:12.5px;padding:0 4px;white-space:nowrap}
 .tile small{font-size:11.5px}
 @media (max-width:1100px){.tile.wide{grid-column:auto}}
+
+/* التكيّف مع حجم النافذة طولًا وعرضًا */
+header.pop{flex-wrap:wrap;row-gap:8px}
+@media (max-width:980px){
+  html,body{overflow:auto}
+  .wrap{grid-template-columns:1fr!important;height:auto!important;min-height:100vh}
+}
+@media (max-height:620px){.wrap{height:auto!important;min-height:100vh}html,body{overflow:auto}}
+@media (min-width:1700px){.wrap{grid-template-columns:1fr 420px!important;max-width:2100px;margin-inline:auto}}
 </style>
 </head>
 <body>
@@ -129,6 +138,7 @@ header h1{font-size:26px}
     <div><h1>بؤرة <small class="ver" id="ver"></small></h1><p class="muted">سجّل شاشتك، ويكبّر الفيديو تلقائيًا حيث تنقر</p></div>
     <div class="sp"></div>
     <button class="btn sm ghost fontBtn" title="اختر الخط"><b>خ</b><span>القاهرة</span></button>
+    <span class="tm2"><button data-mode="auto" title="المظهر يتبع وضع ويندوز الداكن والفاتح">تلقائي</button><button data-mode="manual" title="اختر اللوحة بزرّها">يدوي</button></span>
     <button class="btn sm ghost themeBtn" title="بدّل لوحة العرض"><i></i><span>الذهبي</span></button>
     <button class="btn sm ghost" id="openFolder">📁 مجلد التسجيلات</button>
   </header>
@@ -148,6 +158,8 @@ header h1{font-size:26px}
         <button class="chip" data-k="motion3d" title="يميل الإطار نحو مكان التركيز">حركة ثلاثية الأبعاد</button>
         <button class="chip" data-k="blur" title="تمويه سينمائي أثناء الحركة">تمويه الحركة</button>
         <button class="chip" data-k="spot" title="تعتيم ما حول المؤشر أثناء التكبير">بقعة الضوء</button>
+        <button class="chip" data-k="laser" title="نقطة ليزر متوهجة تتبع الفأرة">مؤشر ليزر</button>
+        <button class="chip" data-k="lens" title="عدسة مكبّرة تتبع الفأرة">مكبّرة</button>
         <button class="chip" data-k="sound" title="نقرة مسموعة عند كل نقرة">صوت النقر</button>
         <button class="chip" data-k="keys" title="إظهار اختصارات لوحة المفاتيح">الاختصارات</button>
         <button class="chip" data-k="bg" title="خلفية وهامش وظل حول الفيديو">خلفية وظل</button>

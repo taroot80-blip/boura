@@ -23,7 +23,9 @@
       padding: 0.07, radius: 18, shadow: 0.7,
       cursor: { show: true, style: 'light', size: 1.6, smooth: 0.65, halo: false, haloColor: '#F2B632', click: 'ripple', clickColor: '#F2B632', hideIdle: true, sound: false },
       zoom: { auto: true, scale: 2.0, trans: 0.75, follow: true },
-      fx: { motion3d: false, angle: 12, blurCam: true, blurCursor: true, spot: 'off', spotSize: 0.22, spotDim: 0.55 },
+      fx: { motion3d: false, angle: 14, pitch: 0, dir: 'auto', tilt: 'zoom', blurCam: true, blurCursor: true, spot: 'off', spotSize: 0.22, spotDim: 0.55,
+        laser: false, laserColor: '#EF4444', laserSize: 1, lens: false, lensType: 'normal', lensLook: 'glass', lensSize: 0.2, lensPower: 1.8 },
+      path: [],
       segments: [], camera: { show: true, shape: 'circle', size: 0.24, pos: 'bl' },
       keys: { show: true },
       trim: { start: 0, end: ev.duration },
@@ -298,37 +300,145 @@
     c.restore();
   }
 
+  // ---------- الليزر والمكبّرة: يتبعان مؤشر الفأرة أو مسارًا يُرسم في المحرر ----------
+  function bsearch(arr, t) { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+  function manPtr(path, t) {
+    if (!path || !path.length) return null;
+    const i = bsearch(path, t); if (i < 0) return null;
+    const p = path[i], n = path[i + 1];
+    if (n && n.s === p.s) { const k = (t - p.t) / Math.max(.001, n.t - p.t); return { x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, a: 1 }; }
+    const d = t - p.t; return d < .5 ? { x: p.x, y: p.y, a: 1 - d / .5 } : null;
+  }
+  // موضع المؤشر على الإطار النهائي بالبكسل: المسار المرسوم باليد، وإلا فمؤشر الفأرة الناعم
+  function pointer(t, o, W, H) {
+    const m = manPtr(o.s.path, t); if (m) return { x: m.x * W, y: m.y * H, a: m.a };
+    if (t < 0) return null;
+    const P = o.P, i = frameIndex(P, t), q = o.map(P.mx[i], P.my[i]); return { x: q[0], y: q[1], a: 1 };
+  }
+
+  // مؤشر الليزر: نقطة متوهجة بذيل يخبو
+  function laser(ctx, W, H, t, o) {
+    const f = o.s.fx, col = f.laserColor || '#ff3b30', r = 9 * o.sc * (f.laserSize || 1), N = 16, pts = [];
+    for (let k = 0; k <= N; k++) { const p = pointer(t - k * .018, o, W, H); if (!p) break; pts.push(p); }
+    if (!pts.length) return;
+    ctx.save(); ctx.lineCap = 'round';
+    for (let k = pts.length - 1; k > 0; k--) {
+      const a = pts[k], b = pts[k - 1], g = 1 - k / N;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineWidth = r * (.5 + 1.4 * g); ctx.strokeStyle = hexA(col, .6 * g * b.a); ctx.stroke();
+    }
+    const p = pts[0], G = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4);
+    G.addColorStop(0, hexA(col, .95 * p.a)); G.addColorStop(.3, hexA(col, .45 * p.a)); G.addColorStop(1, hexA(col, 0));
+    ctx.fillStyle = G; ctx.beginPath(); ctx.arc(p.x, p.y, r * 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r * .9, 0, Math.PI * 2); ctx.fillStyle = hexA(col, p.a); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r * .45, 0, Math.PI * 2); ctx.fillStyle = hexA('#ffffff', .95 * p.a); ctx.fill();
+    ctx.restore();
+  }
+
+  // المكبّرة: عادية أو عين السمكة، بلا إطار أو زجاجية أو بمقبض أو بمقبض ويد
+  let lz = null, lzC = null;
+  function lens(ctx, W, H, t, o) {
+    const f = o.s.fx, p = pointer(t, o, W, H); if (!p || p.a <= .01) return;
+    const R = Math.round(Math.min(W, H) * clamp(f.lensSize || .2, .08, .4)), M = clamp(f.lensPower || 1.8, 1.2, 4), x = p.x, y = p.y, look = f.lensLook || 'glass';
+    if (!lz) { lz = document.createElement('canvas'); lzC = lz.getContext('2d'); }
+    if (lz.width !== R * 2) { lz.width = lz.height = R * 2; }
+    lzC.clearRect(0, 0, R * 2, R * 2); lzC.drawImage(ctx.canvas, x - R, y - R, R * 2, R * 2, 0, 0, R * 2, R * 2);
+    const disk = (rad, m) => { ctx.save(); ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(lz, R - R / m, R - R / m, 2 * R / m, 2 * R / m, x - R, y - R, 2 * R, 2 * R); ctx.restore(); };
+    ctx.save(); ctx.globalAlpha = p.a; ctx.imageSmoothingQuality = 'high';
+    const hand = look === 'hand', handle = hand || look === 'handle', hw = R * .11, ang = Math.PI / 4;
+    if (handle) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = R * .12; ctx.shadowOffsetY = R * .05;
+      let g = ctx.createLinearGradient(0, -hw, 0, hw); g.addColorStop(0, '#4a3524'); g.addColorStop(.45, '#2a1d12'); g.addColorStop(1, '#120b06');
+      rr(ctx, R * 1.14, -hw, R * 1.3, hw * 2, hw); ctx.fillStyle = g; ctx.fill(); ctx.shadowColor = 'transparent';
+      g = ctx.createLinearGradient(0, -hw, 0, hw); g.addColorStop(0, '#ffe29a'); g.addColorStop(.5, '#F2B632'); g.addColorStop(1, '#a87a2a');
+      rr(ctx, R * .98, -hw * .8, R * .22, hw * 1.6, hw * .3); ctx.fillStyle = g; ctx.fill();
+      rr(ctx, R * 2.3, -hw * 1.05, R * .1, hw * 2.1, hw * .4); ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+    }
+    if (look !== 'bare') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = R * .2; ctx.shadowOffsetY = R * .07; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
+    if (f.lensType === 'fisheye') { const N = 56; for (let k = 0; k < N; k++) { const u = 1 - (k + .5) / N; disk(R * (1 - k / N), M - (M - 1) * u * u); } }
+    else disk(R, M);
+    if (look !== 'bare') { // زجاج: تظليل الحافة واللمعة والحلقة المعدنية
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.clip();
+      let g = ctx.createRadialGradient(x, y, R * .62, x, y, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,25,40,.3)'); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      g = ctx.createRadialGradient(x - R * .42, y - R * .48, 0, x - R * .42, y - R * .48, R * .8); g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(.5, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      ctx.beginPath(); ctx.arc(x, y, R * .86, Math.PI * .08, Math.PI * .42); ctx.lineWidth = R * .035; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+      ctx.restore();
+      const rw = R * .1; g = ctx.createLinearGradient(x - R, y - R, x + R, y + R);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(.3, '#aab3b9'); g.addColorStop(.55, '#f1f4f5'); g.addColorStop(1, '#5d676d');
+      ctx.beginPath(); ctx.arc(x, y, R - rw / 2 + rw * .35, 0, Math.PI * 2); ctx.lineWidth = rw; ctx.strokeStyle = g; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, R + rw * .85, 0, Math.PI * 2); ctx.lineWidth = Math.max(1, R * .012); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, R - rw * .15, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.stroke();
+    }
+    if (hand) { // قبضة يد تمسك المقبض: ساعد وكُمّ، ثم القبضة بأصابعها، ثم الإبهام ممتدًّا نحو العدسة
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      const ol = 'rgba(150,95,60,.8)', hh = hw * 2.5; ctx.lineWidth = Math.max(1, R * .016); ctx.lineJoin = 'round';
+      let g = ctx.createLinearGradient(0, -hh, 0, hh); g.addColorStop(0, '#f6cfaa'); g.addColorStop(1, '#d99f74');
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = R * .14; ctx.shadowOffsetY = R * .05;
+      rr(ctx, R * 2.15, -hh * .82, R * 3, hh * 1.64, hh * .4); ctx.fillStyle = g; ctx.fill();
+      rr(ctx, R * 1.42, -hh, R * 1.0, hh * 2, hh * .62); ctx.fill(); ctx.restore();
+      rr(ctx, R * 2.75, -hh * .95, R * 3, hh * 1.9, hh * .25); ctx.fillStyle = '#1f2a33'; ctx.fill();
+      rr(ctx, R * 2.68, -hh * .98, R * .16, hh * 1.96, hh * .12); ctx.fillStyle = '#f4f6f7'; ctx.fill();
+      rr(ctx, R * 1.42, -hh, R * 1.0, hh * 2, hh * .62); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = ol; ctx.stroke();
+      ctx.beginPath(); for (let k = 1; k < 4; k++) { const fx0 = R * 1.42 + k * R * .25; ctx.moveTo(fx0, -hh * .15); ctx.quadraticCurveTo(fx0 - R * .03, hh * .5, fx0, hh * .98); } ctx.stroke();
+      ctx.save(); ctx.translate(R * 1.62, -hh * .78); ctx.rotate(.16); rr(ctx, -R * .42, -hw * .95, R * .82, hw * 1.9, hw * .95); ctx.fillStyle = '#f8d6b4'; ctx.fill(); ctx.stroke();
+      rr(ctx, -R * .39, -hw * .6, R * .17, hw * 1.2, hw * .5); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); ctx.restore();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawFrame(ctx, W, H, t, opt) {
-    const { ev, s, P, cam } = opt, G = P.G;
+    const { ev, s, P, cam } = opt, G = P.G, f = s.fx || {};
     drawBackground(ctx, W, H, s);
     const pad = Math.min(W, H) * s.padding;
     const aw = W - pad * 2, ah = H - pad * 2;
     let fw = aw, fh = aw / G.A; if (fh > ah) { fh = ah; fw = ah * G.A; }
     fw = Math.round(fw); fh = Math.round(fh);
     const fx = (W - fw) / 2, fy = (H - fh) / 2, sc = W / 1920, rad = s.radius * sc;
+    opt.sc = Math.min(W, H) / 1080;
     const i = frameIndex(P, t);
-    // حركة ثلاثية الأبعاد: ميلان منظوري نحو مكان التركيز أثناء التكبير
-    const ang = s.fx && s.fx.motion3d ? (s.fx.angle * Math.PI / 180) * P.w[i] : 0;
-    if (Math.abs(ang) < 0.002) {
-      if (s.shadow > 0) { ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.35 + s.shadow * 0.35})`; ctx.shadowBlur = 70 * s.shadow * sc; ctx.shadowOffsetY = 22 * s.shadow * sc; rr(ctx, fx, fy, fw, fh, rad); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
+    const hn = P.hn[i], wn = hn * G.ratio * G.A, left = P.cx[i] - wn / 2, top = P.cy[i] - hn / 2;
+    const loc = (nx, ny) => [(nx - left) / wn * fw, (ny - top) / hn * fh];
+    // حركة ثلاثية الأبعاد: مقدارها مع التكبير أو دائمًا، واتجاهها تلقائي نحو التركيز أو زاوية يمنى أو يسرى
+    const amt = f.motion3d ? (opt.force3d || f.tilt === 'always' ? 1 : P.w[i]) : 0;
+    const D0 = G.layout[displayAt(G, P.mx[i], P.my[i])];
+    const dirK = f.dir === 'right' ? 1 : f.dir === 'left' ? -1 : (clamp((P.cx[i] - (D0.x + D0.w / 2)) / D0.w * 8, -1, 1) || 1);
+    const th = (f.angle || 0) * Math.PI / 180 * amt * dirK, ph = (f.pitch || 0) * Math.PI / 180 * amt;
+    const shadow = c => { if (s.shadow > 0) { c.shadowColor = `rgba(0,0,0,${0.35 + s.shadow * 0.35})`; c.shadowBlur = 70 * s.shadow * sc; c.shadowOffsetY = 22 * s.shadow * sc; } };
+    if (Math.abs(th) < 0.002 && Math.abs(ph) < 0.002) {
+      if (s.shadow > 0) { ctx.save(); shadow(ctx); rr(ctx, fx, fy, fw, fh, rad); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
       ctx.save(); ctx.translate(fx, fy); drawContent(ctx, fw, fh, t, i, opt, rad); ctx.restore();
+      opt.map = (nx, ny) => { const l = loc(nx, ny); return [fx + l[0], fy + l[1]]; };
     } else {
+      // دوران حول المحورين بمنظور حقيقي، فتميل الزاوية كلها لا الجانب وحده
       const c2 = offscreen(fw, fh); c2.clearRect(0, 0, fw, fh); drawContent(c2, fw, fh, t, i, opt, rad);
-      const G0 = P.G, hn = P.hn[i], wn = hn * G0.ratio * G0.A, D = G0.layout[displayAt(G0, P.mx[i], P.my[i])];
-      const dir = (P.cx[i] - (D.x + D.w / 2)) >= 0 ? 1 : -1;
-      const th = ang * dir, Dd = fw * 1.8, N = 96;
-      const shrink = 1 - 0.1 * P.w[i]; // يصغر قليلًا حتى لا يخرج الطرف القريب عن الهامش
-      const proj = x => { const u = x - fw / 2, sc2 = Dd / (Dd + u * Math.sin(th)) * shrink; return { x: fx + fw / 2 + u * Math.cos(th) * sc2, s: sc2 }; };
-      const L = proj(0), R = proj(fw), cy = fy + fh / 2;
+      const sT = Math.sin(th), cT = Math.cos(th), sP = Math.sin(ph), cP = Math.cos(ph), D = Math.max(fw, fh) * 1.8;
+      let shrink = 1;
+      const proj = (lx, ly) => { const u = lx - fw / 2, v = ly - fh / 2, k = D / (D + u * sT + v * sP) * shrink; return { x: W / 2 + u * cT * k, y: H / 2 + v * cP * k }; };
+      let hx = 1, hy = 1; for (const [a, b] of [[0, 0], [fw, 0], [0, fh], [fw, fh]]) { const q = proj(a, b); hx = Math.max(hx, Math.abs(q.x - W / 2)); hy = Math.max(hy, Math.abs(q.y - H / 2)); }
+      shrink = Math.min(1 - 0.1 * amt, W * .485 / hx, H * .485 / hy);
       if (s.shadow > 0) {
-        ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.35 + s.shadow * 0.35})`; ctx.shadowBlur = 70 * s.shadow * sc; ctx.shadowOffsetY = 22 * s.shadow * sc;
-        ctx.beginPath(); ctx.moveTo(L.x, cy - fh / 2 * L.s); ctx.lineTo(R.x, cy - fh / 2 * R.s); ctx.lineTo(R.x, cy + fh / 2 * R.s); ctx.lineTo(L.x, cy + fh / 2 * L.s); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+        const ins = rad * .32, q0 = proj(ins, ins), q1 = proj(fw - ins, ins), q2 = proj(fw - ins, fh - ins), q3 = proj(ins, fh - ins);
+        ctx.save(); shadow(ctx); ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
       }
-      for (let k = 0; k < N; k++) {
-        const x0 = k * fw / N, x1 = (k + 1) * fw / N, a = proj(x0), b = proj(x1), sm = (a.s + b.s) / 2;
-        ctx.drawImage(off, x0, 0, x1 - x0, fh, a.x, cy - fh / 2 * sm, b.x - a.x + 0.6, fh * sm);
+      const NY = 20, NX = clamp(Math.round(NY * fw / fh), 10, 44);
+      ctx.save(); ctx.imageSmoothingQuality = 'high';
+      for (let r = 0; r < NY; r++) {
+        const y0 = Math.round(r * fh / NY), y1 = Math.round((r + 1) * fh / NY), ch = y1 - y0, shh = Math.min(ch + 1, fh - y0);
+        for (let k = 0; k < NX; k++) {
+          const x0 = Math.round(k * fw / NX), x1 = Math.round((k + 1) * fw / NX), cw = x1 - x0, sww = Math.min(cw + 1, fw - x0);
+          const a = proj(x0, y0), b = proj(x1, y0), c = proj(x0, y1);
+          ctx.setTransform((b.x - a.x) / cw, (b.y - a.y) / cw, (c.x - a.x) / ch, (c.y - a.y) / ch, a.x, a.y);
+          ctx.drawImage(off, x0, y0, sww, shh, 0, 0, sww, shh);
+        }
       }
+      ctx.restore();
+      opt.map = (nx, ny) => { const l = loc(nx, ny), q = proj(l[0], l[1]); return [q.x, q.y]; };
     }
+    const o2 = { s, P, map: opt.map, sc: opt.sc };
+    if (f.lens) lens(ctx, W, H, t, o2);
+    if (f.laser) laser(ctx, W, H, t, o2);
 
     // الاختصارات
     if (s.keys.show && ev.keys && ev.keys.length) {

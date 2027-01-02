@@ -37,7 +37,7 @@ add("pRelease", "XCBuildConfiguration", name="Release", buildSettings={**base, "
     "DEPLOYMENT_POSTPROCESSING": "YES", "STRIP_INSTALLED_PRODUCT": "YES", "STRIP_STYLE": "all", "STRIP_SWIFT_SYMBOLS": "YES", "DEAD_CODE_STRIPPING": "YES", "SWIFT_REFLECTION_METADATA_LEVEL": "none"})
 t = dict(ASSETCATALOG_COMPILER_APPICON_NAME="AppIcon", CODE_SIGN_STYLE="Automatic", DEVELOPMENT_TEAM="", MARKETING_VERSION=VERSION, CURRENT_PROJECT_VERSION=BUILD, GENERATE_INFOPLIST_FILE="NO", INFOPLIST_FILE="Boura/Info.plist", PRODUCT_NAME="$(TARGET_NAME)", TARGETED_DEVICE_FAMILY="1,2,6", SUPPORTS_MACCATALYST="YES", SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD="NO", DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER="NO", ENABLE_HARDENED_RUNTIME="YES", LD_RUNPATH_SEARCH_PATHS="$(inherited) @executable_path/Frameworks @executable_path/../Frameworks")
 # مكتبة libswiftWebKit غير موجودة في الأنظمة الأقدم من 18.4، فتُربط ربطًا ضعيفًا حتى لا ينهار التطبيق عند الفتح
-t["OTHER_LDFLAGS"] = "$(inherited) -Wl,-weak-lswiftWebKit"
+t["OTHER_LDFLAGS[sdk=iphone*]"] = "$(inherited) -L$(SDKROOT)/usr/lib/swift -Wl,-weak-lswiftWebKit"
 t["CODE_SIGN_ENTITLEMENTS[sdk=macosx*]"] = "Boura/Mac.entitlements"
 add("tDebug", "XCBuildConfiguration", name="Debug", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "com.almaateeq.boura.dev"})
 add("tRelease", "XCBuildConfiguration", name="Release", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "com.almaateeq.boura"})

@@ -14,16 +14,19 @@ jobs:
           xcodebuild -version
       - name: Build for iOS simulator
         run: |
+          set -o pipefail
           cd apple
           xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build build | tail -n 40
       - name: Build for Mac (Catalyst)
         run: |
+          set -o pipefail
           cd apple
           xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Debug \
             -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build-mac CODE_SIGNING_ALLOWED=NO build | tail -n 40
       - name: Release build (iOS device, unsigned)
         run: |
+          set -o pipefail
           cd apple
           xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build-rel CODE_SIGNING_ALLOWED=NO build | tail -n 20

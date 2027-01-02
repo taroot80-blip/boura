@@ -33,12 +33,13 @@ jobs:
           cd apple
           xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build-rel CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          echo "LIBS-RELEASE:"; otool -L build-rel/Build/Products/Release-iphoneos/Boura.app/Boura | sed 's/^/LR: /'
       - name: Self test on simulators (import, edit, record, save)
         run: |
           APP=$(find apple/build/Build/Products -name Boura.app -maxdepth 2 | head -1)
           run() {
             NAME="$1"
-            UDID=$(xcrun simctl list devices available | grep -E "^ +$NAME \(" | head -1 | grep -oE '[0-9A-F-]{36}' || true)
+            UDID=$(xcrun simctl list devices available | grep -E "^ +$NAME \(" | tail -1 | grep -oE '[0-9A-F-]{36}' || true)
             if [ -z "$UDID" ]; then echo "no simulator: $NAME"; xcrun simctl list devices available | head -40; return 1; fi
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
@@ -71,8 +72,8 @@ jobs:
           print("selftest ok")
           PY
           }
-          P=$(xcrun simctl list devices available | grep -oE "^ +iPhone [0-9]+ \(" | head -1 | sed -E 's/^ +//; s/ \($//')
-          T=$(xcrun simctl list devices available | grep -oE "^ +iPad [^(]+\(" | head -1 | sed -E 's/^ +//; s/ \($//')
+          P=$(xcrun simctl list devices available | grep -oE "^ +iPhone [0-9]+ \(" | tail -1 | sed -E 's/^ +//; s/ \($//')
+          T=$(xcrun simctl list devices available | grep -oE "^ +iPad [^(]+\(" | tail -1 | sed -E 's/^ +//; s/ \($//')
           run "$P" iphone
           run "$T" ipad
       - uses: actions/upload-artifact@v4

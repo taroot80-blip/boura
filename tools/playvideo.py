@@ -88,39 +88,53 @@ print("screen", w, h, flush=True)
 rec = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "5000000", "--size", "720x1600", "/sdcard/play.mp4"])
 time.sleep(2)
 sh(f"am start -n {PKG}/.MainActivity")
-time.sleep(9)
 
-ok = tap_record()
-time.sleep(2.5)
+def wait_tap(pat, label, timeout=30, dy=0, every=1.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        ns = nodes()
+        n = find(ns, pat)
+        if n:
+            snap(label)
+            print(f"    tap «{n['t'] or n['d']}» at {n['x']},{n['y'] + dy}", flush=True)
+            time.sleep(1.2)          # يبقى المشهد ظاهرًا قبل اللمس
+            tap(n, dy)
+            return True
+        time.sleep(every)
+    snap(label + " (timeout)")
+    print(f"    NOT FOUND: {pat}", flush=True)
+    return False
+
+ok = wait_tap(r"^record$", "home", timeout=60)
 # إذن الميكروفون ثم الإشعارات
-tap_text(r"While using the app|أثناء استخدام التطبيق", "mic permission", tries=4)
-time.sleep(2)
-tap_text(r"^Allow$|^السماح$", "notification permission", tries=3)
-time.sleep(2.5)
-tap_record()
-time.sleep(3)
+wait_tap(r"While using the app|أثناء استخدام التطبيق", "mic permission", timeout=15)
+wait_tap(r"^Allow$|^السماح$", "notification permission", timeout=8)
+time.sleep(1.5)
+wait_tap(r"^record$", "home again", timeout=20)
 # نافذة النظام لالتقاط الشاشة
-ns = snap("capture consent")
-n = find(ns, r"A single app|تطبيق واحد")
-if n:
-    tap(n); time.sleep(1.5)
-    tap_text(r"Entire screen|Share entire screen|الشاشة بالكامل|الشاشة كلها", "choose entire screen", tries=3)
-    time.sleep(1.5)
-started = tap_text(r"^(Start|Start now|Start recording|Share screen|Next|بدء|البدء الآن)$", "start capture", tries=4)
+if wait_tap(r"A single app|تطبيق واحد", "capture consent", timeout=12):
+    wait_tap(r"Entire screen|الشاشة بالكامل|الشاشة كلها", "choose entire screen", timeout=8)
+started = wait_tap(r"^(Start|Start now|Start recording|Share screen|Next|بدء|البدء الآن)$", "start capture", timeout=10)
 time.sleep(7)                    # العدّ التنازلي ثم يبدأ التسجيل
 snap("recording in app")
 sh("input keyevent KEYCODE_HOME"); time.sleep(2.5)
 sh("am start -a android.settings.SETTINGS"); time.sleep(3)
 sh(f"input swipe {w//2} {int(h*.7)} {w//2} {int(h*.35)} 500"); time.sleep(2)
 snap("recording over another app")
-sh("cmd statusbar expand-notifications"); time.sleep(3.5)
-stopped = tap_text(r"Stop & save|إنهاء وحفظ", "notification", tries=3)
+sh("cmd statusbar expand-notifications"); time.sleep(3)
+stopped = wait_tap(r"Stop & save|إنهاء وحفظ", "notification", timeout=8)
+if not stopped:
+    n = find(nodes(), r"بؤرة تسجّل|Boura is recording|Expand")
+    if n:
+        tap(n); time.sleep(1.5)
+        stopped = wait_tap(r"Stop & save|إنهاء وحفظ", "notification expanded", timeout=6)
 time.sleep(5)
-sh("cmd statusbar collapse"); time.sleep(1)
+sh("cmd statusbar collapse"); time.sleep(1.5)
 snap("after stop")
-sh(f"am start -n {PKG}/.MainActivity"); time.sleep(5)
-snap("back in app")
-tap_text(r"^(المكتبة|تسجيلاتي|Library)$", "library tab", tries=2)
+sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"); time.sleep(6)
+ns = snap("back in app")
+print("ALL:", " | ".join((n["t"] or n["d"]) for n in ns if (n["t"] or n["d"]))[-700:], flush=True)
+wait_tap(r"^(المكتبة|تسجيلاتي|التسجيلات|Library)$", "library tab", timeout=6)
 time.sleep(4)
 snap("library")
 

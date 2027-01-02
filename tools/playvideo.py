@@ -113,20 +113,41 @@ ok = wait_tap(r"^record$", "home", timeout=60)
 wait_tap(r"While using the app|أثناء استخدام التطبيق", "mic permission", timeout=15)
 wait_tap(r"^Allow$|^السماح$", "notification permission", timeout=8)
 time.sleep(1.5)
-if not wait_tap(r"^record$", "home again", timeout=8):
-    print("    tap record at remembered position", flush=True)
-    sh(f"input tap {REC[0]} {REC[1]}")
+time.sleep(2)
+print("    tap record at remembered position", flush=True)
+sh(f"input tap {REC[0]} {REC[1]}")
 # نافذة النظام لالتقاط الشاشة
-if wait_tap(r"A single app|تطبيق واحد", "capture consent", timeout=12):
+n = None
+end = time.time() + 20
+while time.time() < end and not n:
+    ns = nodes()
+    n = find(ns, r"A single app|تطبيق واحد") or find(ns, r"^(Start now|Start|Start recording|البدء الآن)$")
+    if not n:
+        time.sleep(0.7)
+snap("capture consent")
+time.sleep(3)                    # تبقى نافذة الإذن ظاهرة للقراءة
+started = False
+if n and re.search(r"single|واحد", n["t"] + n["d"]):
+    tap(n)
     wait_tap(r"Entire screen|الشاشة بالكامل|الشاشة كلها", "choose entire screen", timeout=8)
-started = wait_tap(r"^(Start|Start now|Start recording|Share screen|Next|بدء|البدء الآن)$", "start capture", timeout=10)
+    started = wait_tap(r"^(Start|Start now|Start recording|Share screen|Next|بدء|البدء الآن)$", "start capture", timeout=10)
+elif n:
+    print(f"    tap «{n['t']}»", flush=True)
+    tap(n); started = True
 time.sleep(7)                    # العدّ التنازلي ثم يبدأ التسجيل
 snap("recording in app")
 sh("input keyevent KEYCODE_HOME"); time.sleep(2.5)
 sh("am start -a android.settings.SETTINGS"); time.sleep(3)
 sh(f"input swipe {w//2} {int(h*.7)} {w//2} {int(h*.35)} 500"); time.sleep(2)
 snap("recording over another app")
-sh("cmd statusbar expand-notifications"); time.sleep(3)
+sh("pkill -2 screenrecord"); time.sleep(3)
+try:
+    rec.wait(timeout=10)
+except Exception:
+    rec.kill()
+rec = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "5000000", "--size", "720x1600", "/sdcard/play2.mp4"])
+time.sleep(2.5)
+sh("cmd statusbar expand-notifications"); time.sleep(4)
 stopped = wait_tap(r"Stop & save|إنهاء وحفظ", "notification", timeout=8)
 if not stopped:
     n = find(nodes(), r"بؤرة تسجّل|Boura is recording|Expand")
@@ -139,8 +160,7 @@ snap("after stop")
 sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"); time.sleep(6)
 ns = snap("back in app")
 print("ALL:", " | ".join((n["t"] or n["d"]) for n in ns if (n["t"] or n["d"]))[-700:], flush=True)
-wait_tap(r"^(المكتبة|تسجيلاتي|التسجيلات|Library)$", "library tab", timeout=6)
-time.sleep(4)
+time.sleep(3)
 snap("library")
 
 sh("pkill -2 screenrecord"); time.sleep(4)
@@ -149,4 +169,5 @@ try:
 except Exception:
     rec.kill()
 adb("pull", "/sdcard/play.mp4", f"{OUT}/play-raw.mp4", timeout=120)
+adb("pull", "/sdcard/play2.mp4", f"{OUT}/play-raw2.mp4", timeout=120)
 print("RESULT", {"record": ok, "started": started, "stopped": stopped}, flush=True)

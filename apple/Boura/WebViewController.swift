@@ -91,7 +91,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard prompt.hasPrefix("boura:"), frame.isMainFrame, frame.request.url?.scheme == AppSchemeHandler.scheme,
               let d = String(prompt.dropFirst(6)).data(using: .utf8),
               let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
-              let m = o["m"] as? String else { return completionHandler(nil) }
+              let m = o["m"] as? String else {
+            #if DEBUG
+            if prompt.hasPrefix("boura:") { SelfTest.note("bridge call unreadable, length \(prompt.count)") }
+            #endif
+            return completionHandler(nil)
+        }
         let result = handle(m, o["a"] as? [Any] ?? [])
         completionHandler(result.map(Self.json))
     }
@@ -133,13 +138,22 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         case "exportChunk":
             guard let t = s0, let f = exports[t], a.count > 1, let b64 = a[1] as? String,
                   let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters),
-                  let fh = try? FileHandle(forWritingTo: f) else { return false }
+                  let fh = try? FileHandle(forWritingTo: f) else {
+                #if DEBUG
+                let b = a.count > 1 ? a[1] as? String : nil
+                SelfTest.note("chunk rejected: token \(s0.flatMap { exports[$0] } != nil) len \(b?.count ?? -1) decodes \(b.flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) } != nil)")
+                #endif
+                return false
+            }
             defer { try? fh.close() }
             do {
                 try fh.seekToEnd()
                 try fh.write(contentsOf: data)
                 return true
             } catch {
+                #if DEBUG
+                SelfTest.note("chunk write failed: \(error)")
+                #endif
                 return false
             }
         case "exportEnd":

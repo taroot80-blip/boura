@@ -44,6 +44,9 @@ enum SelfTest {
           vid.pause(); out.t = vid.currentTime;
           const blob = new Blob(ch, { type: out.mime || 'video/mp4' }); out.recBytes = blob.size;
           const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.slice(fr.result.indexOf(',') + 1)); fr.onerror = rej; fr.readAsDataURL(blob); });
+          out.sizes = {};
+          for (const n of [1000, 60000, 300000, 1400000]) { const k = Boura.exportBegin(); out.sizes[n] = String(Boura.exportChunk(k, 'QUJD'.repeat(n / 4))); Boura.exportEnd(k, 'size-' + n, 'video/mp4'); }
+          out.b64len = b64.length; out.b64ok = /^[A-Za-z0-9+/]*={0,2}$/.test(b64);
           const tok = Boura.exportBegin(); out.chunk = Boura.exportChunk(tok, b64); out.uri = Boura.exportEnd(tok, 'selftest', out.mime || 'video/mp4');
           out.list = JSON.parse(Boura.list()).length; out.state = JSON.parse(Boura.state()).platform;
         } catch (e) { out.err = String(e); }

@@ -1,0 +1,46 @@
+name: Build Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund
+      - name: بناء نسخة ماك (Intel و Apple Silicon)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -e
+          V=$(node -p "require('./package.json').version")
+          mkdir -p out
+          for ARCH in x64 arm64; do
+            # ffmpeg المناسب لكل معالج
+            rm -f node_modules/ffmpeg-static/ffmpeg
+            npm_config_arch=$ARCH npm rebuild ffmpeg-static
+            cp node_modules/ffmpeg-static/ffmpeg build/ffmpeg-mac && chmod +x build/ffmpeg-mac
+            file build/ffmpeg-mac
+            npx electron-builder --mac dir --$ARCH --publish never
+            APP=$(find dist -maxdepth 2 -name "Bu2ra.app" -newer build/ffmpeg-mac | head -1)
+            echo "app: $APP"
+            # توقيع محلي (ad-hoc) حتى يعمل على معالجات Apple Silicon
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep "$APP"
+            rm -rf stage && mkdir stage && cp -R "$APP" stage/ && ln -s /Applications stage/Applications
+            hdiutil create -volname "Boura" -srcfolder stage -ov -format UDZO "out/Boura-$V-mac-$ARCH.dmg"
+          done
+          ls -la out
+      - name: نشر الملفات
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mac --yes --cleanup-tag 2>/dev/null || true
+          gh release create mac out/*.dmg --title "بؤرة لماك — أحدث نسخة" --latest=false \
+            --notes "اختر x64 لماك Intel أو arm64 لماك M1 وما بعده. افتح الملف واسحب Bu2ra إلى Applications. عند أول تشغيل: انقر بالزر الأيمن على التطبيق ثم «فتح»."

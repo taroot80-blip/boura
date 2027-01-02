@@ -24,7 +24,8 @@
   },
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win dir --x64"
+    "dist:win": "electron-builder --win dir --x64",
+    "dist:mac": "electron-builder --mac dir"
   },
   "build": {
     "appId": "com.almaateeq.bu2ra",
@@ -40,12 +41,6 @@
       "build/icon.png",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "build/ffmpeg.exe",
-        "to": "bin/ffmpeg.exe"
-      }
-    ],
     "asarUnpack": [
       "node_modules/uiohook-napi/**",
       "node_modules/koffi/**"
@@ -60,6 +55,12 @@
             "x64"
           ]
         }
+      ],
+      "extraResources": [
+        {
+          "from": "build/ffmpeg.exe",
+          "to": "bin/ffmpeg.exe"
+        }
       ]
     },
     "nsis": {
@@ -70,6 +71,29 @@
       "artifactName": "Boura-Setup-${version}.${ext}",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.video",
+      "target": [
+        {
+          "target": "dir"
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extraResources": [
+        {
+          "from": "build/ffmpeg-mac",
+          "to": "bin/ffmpeg"
+        }
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "بؤرة تحتاج الميكروفون لتسجيل صوتك مع الشاشة.",
+        "NSCameraUsageDescription": "بؤرة تحتاج الكاميرا لإظهار صورتك في التسجيل.",
+        "NSScreenCaptureUsageDescription": "بؤرة تسجّل الشاشة التي تختارها."
+      }
     }
   }
 }

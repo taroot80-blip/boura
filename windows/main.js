@@ -467,6 +467,10 @@ app.whenReady().then(() => {
     const o = { video: src }; if (isWin && req.audioRequested) o.audio = 'loopback';
     cb(o);
   }, { useSystemPicker: false });
+  // ماك: اطلب إذن الميكروفون والكاميرا مسبقًا (تسجيل الشاشة يطلبه النظام عند أول تسجيل)
+  if (process.platform === 'darwin') {
+    try { const { systemPreferences } = require('electron'); systemPreferences.askForMediaAccess('microphone').catch(() => {}); systemPreferences.askForMediaAccess('camera').catch(() => {}); } catch {}
+  }
   createMain();
   // اختصار عام لإيقاف التسجيل
   globalShortcut.register('Alt+Shift+S', () => { if (mainWin && track.on) mainWin.webContents.send('toolbar-cmd', 'stop'); });

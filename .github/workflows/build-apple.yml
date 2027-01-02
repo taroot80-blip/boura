@@ -12,6 +12,9 @@ jobs:
           python3 apple/tools/prepare_web.py
           python3 apple/tools/make_project.py
           xcodebuild -version
+          find "$(xcode-select -p)" -name 'libswiftWebKit*' | sed 's/^/WK: /' || true
+          xcrun simctl list runtimes | sed 's/^/RT: /'
+          xcrun simctl list devices available | grep -E 'iOS|iPhone 1[0-9] \(|iPad Pro 11' | sed 's/^/DV: /' | head -30
       - name: Build for iOS simulator
         run: |
           set -o pipefail

@@ -69,7 +69,7 @@ $('#rec').onclick = () => {
   const s = JSON.parse(Boura.state());
   if (s.platform === 'apple') { Boura.startRecording(JSON.stringify(opts)); return; }
   if (opts.mic && !s.mic) { Boura.requestPerms(); return; }
-  if (!s.touch && !sessionStorage.touchAsked) { sessionStorage.touchAsked = 1; touchGuide(); return; }
+  if (s.touchAvail !== false && !s.touch && !sessionStorage.touchAsked) { sessionStorage.touchAsked = 1; touchGuide(); return; }
   Boura.startRecording(JSON.stringify(opts));
 };
 

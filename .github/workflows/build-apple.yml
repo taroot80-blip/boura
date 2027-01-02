@@ -16,7 +16,7 @@ jobs:
         run: |
           cd apple
           xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build build | tail -n 40
       - name: Build for Mac (Catalyst)
         run: |
           cd apple

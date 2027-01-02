@@ -39,8 +39,8 @@ t = dict(ASSETCATALOG_COMPILER_APPICON_NAME="AppIcon", CODE_SIGN_STYLE="Automati
 # بعض الأنظمة لا تحوي libswiftWebKit فينهار التطبيق عند الفتح؛ التطبيق لا يستعمل منها شيئًا، فتُحذف المكتبات غير المستعملة من قائمة التحميل
 t["OTHER_LDFLAGS"] = "$(inherited) -Wl,-dead_strip_dylibs"
 t["CODE_SIGN_ENTITLEMENTS[sdk=macosx*]"] = "Boura/Mac.entitlements"
-add("tDebug", "XCBuildConfiguration", name="Debug", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "com.almaateeq.boura.dev"})
-add("tRelease", "XCBuildConfiguration", name="Release", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "com.almaateeq.boura"})
+add("tDebug", "XCBuildConfiguration", name="Debug", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "org.daralemaam.boura.dev"})
+add("tRelease", "XCBuildConfiguration", name="Release", buildSettings={**t, "PRODUCT_BUNDLE_IDENTIFIER": "org.daralemaam.boura"})
 for a, b in (("pcl", "p"), ("tcl", "t")):
     add(a, "XCConfigurationList", buildConfigurations=[ID(b + "Debug"), ID(b + "Release")], defaultConfigurationIsVisible=0, defaultConfigurationName="Release")
 (P / "Boura.xcodeproj/xcshareddata/xcschemes").mkdir(parents=True, exist_ok=True)

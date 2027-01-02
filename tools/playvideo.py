@@ -6,6 +6,7 @@ PKG = "com.almaateeq.boura"
 OUT = "out"
 os.makedirs(OUT, exist_ok=True)
 N = [0]
+REC = [540, 762]
 
 def adb(*a, check=False, timeout=60):
     r = subprocess.run(["adb", *a], capture_output=True, text=True, timeout=timeout)
@@ -18,7 +19,7 @@ def sh(cmd, **k):
 
 def nodes():
     for _ in range(3):
-        sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+        sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
         x = sh("cat /sdcard/ui.xml")
         try:
             root = ET.fromstring(x)
@@ -99,6 +100,8 @@ def wait_tap(pat, label, timeout=30, dy=0, every=1.0):
             print(f"    tap «{n['t'] or n['d']}» at {n['x']},{n['y'] + dy}", flush=True)
             time.sleep(1.2)          # يبقى المشهد ظاهرًا قبل اللمس
             tap(n, dy)
+            if label == "home":
+                REC[:] = [n["x"], n["y"]]
             return True
         time.sleep(every)
     snap(label + " (timeout)")
@@ -110,7 +113,9 @@ ok = wait_tap(r"^record$", "home", timeout=60)
 wait_tap(r"While using the app|أثناء استخدام التطبيق", "mic permission", timeout=15)
 wait_tap(r"^Allow$|^السماح$", "notification permission", timeout=8)
 time.sleep(1.5)
-wait_tap(r"^record$", "home again", timeout=20)
+if not wait_tap(r"^record$", "home again", timeout=8):
+    print("    tap record at remembered position", flush=True)
+    sh(f"input tap {REC[0]} {REC[1]}")
 # نافذة النظام لالتقاط الشاشة
 if wait_tap(r"A single app|تطبيق واحد", "capture consent", timeout=12):
     wait_tap(r"Entire screen|الشاشة بالكامل|الشاشة كلها", "choose entire screen", timeout=8)

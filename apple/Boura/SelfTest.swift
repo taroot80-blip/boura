@@ -9,6 +9,7 @@ enum SelfTest {
     static func pageLoaded(in vc: WebViewController, web: WKWebView) {
         guard let path = ProcessInfo.processInfo.environment["BOURA_SELFTEST"], !path.isEmpty else { return }
         let page = web.url?.lastPathComponent ?? ""
+        NSLog("BOURA-SELFTEST loaded %@ stage %d", web.url?.absoluteString ?? "-", stage)
         if stage == 0, page == "index.html" {
             stage = 1
             vc.importFile(URL(fileURLWithPath: path))
@@ -18,7 +19,10 @@ enum SelfTest {
         }
     }
 
+    static func note(_ text: String) { NSLog("BOURA-SELFTEST %@", text) }
+
     private static func write(_ text: String) {
+        NSLog("BOURA-SELFTEST result %@", text)
         let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.json")
         try? text.data(using: .utf8)?.write(to: f)
     }

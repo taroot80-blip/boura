@@ -226,6 +226,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     private func importDone(_ id: String?) {
+        #if DEBUG
+        SelfTest.note("import -> \(id ?? "nil")")
+        #endif
         guard let id = id else { return toast("تعذّر فتح هذا الفيديو. اختر ملف MP4 أو MOV.", error: true) }
         js("location.href='editor.html?id=\(id)'")
     }
@@ -307,5 +310,20 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         #endif
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loadHome() }
+    #if DEBUG
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        SelfTest.note("didFail \(error)")
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        SelfTest.note("didFailProvisional \(error)")
+    }
+    #endif
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        #if DEBUG
+        SelfTest.note("web process terminated")
+        #endif
+        loadHome()
+    }
 }

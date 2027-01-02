@@ -29,8 +29,7 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build-rel CODE_SIGNING_ALLOWED=NO build | tail -n 20
       - name: Self test on simulators (import, edit, record, save)
         run: |
-          set -x
-          APP=$(find apple/build/Build/Products -name Boura.app -maxdepth 2 | head -1)
+                    APP=$(find apple/build/Build/Products -name Boura.app -maxdepth 2 | head -1)
           run() {
             NAME="$1"
             UDID=$(xcrun simctl list devices available | grep -E "^ +$NAME \(" | head -1 | grep -oE '[0-9A-F-]{36}' || true)
@@ -43,6 +42,10 @@ jobs:
             for i in $(seq 1 40); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 3; done
             mkdir -p out
             xcrun simctl io "$UDID" screenshot "out/$2.png" || true
+            xcrun simctl spawn "$UDID" log show --last 4m --predicate 'eventMessage CONTAINS "BOURA-SELFTEST"' --style compact | cut -c1-900 | tail -n 30 || true
+            ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i boura || true
+            for c in ~/Library/Logs/DiagnosticReports/Boura*; do [ -f "$c" ] && head -c 6000 "$c"; done || true
+            sips -Z 520 -s format jpeg -s formatOptions 35 "out/$2.png" --out "out/$2.jpg" >/dev/null && echo "SHOT-$2-BEGIN" && base64 -i "out/$2.jpg" && echo "SHOT-$2-END" || true
             cat "$DATA/Documents/selftest.json" | tee "out/$2.json"; echo
             ls -la "$DATA/Documents" "$DATA/Documents/Boura" "$DATA/Documents/rec" || true
             cp "$DATA/Documents/Boura/"* out/ 2>/dev/null || true

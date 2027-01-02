@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('bu2ra', {
   version: ipcRenderer.sendSync('get-version'),
   getSources: () => ipcRenderer.invoke('get-sources'),
+  platform: process.platform,
+  screenAccess: () => ipcRenderer.invoke('screen-access'),
+  openScreenSettings: () => ipcRenderer.send('open-screen-settings'),
+  quit: () => ipcRenderer.send('quit-app'),
   prepareRecording: o => ipcRenderer.invoke('prepare-recording', o),
   recordingStarted: t => ipcRenderer.send('recording-started', t),
   setPaused: p => ipcRenderer.send('rec-pause', p),

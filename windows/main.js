@@ -268,7 +268,9 @@ function endTracking() {
 // ---------- IPC ----------
 ipcMain.handle('get-sources', async () => {
   const displays = screen.getAllDisplays();
-  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 480, height: 270 }, fetchWindowIcons: true });
+  let sources = [];
+  // في ماك يفشل الجلب أو يعود فارغًا حين لا يُمنح إذن تسجيل الشاشة؛ الواجهة تعرض حينها طريقة منحه
+  try { sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 480, height: 270 }, fetchWindowIcons: true }); } catch (e) { if (process.platform !== 'darwin') throw e; }
   const out = [];
   let si = 0;
   for (const s of sources) {
@@ -323,6 +325,13 @@ ipcMain.handle('prepare-recording', async (_e, { source, countdown, frame }) => 
 });
 
 ipcMain.on('set-progress', (_e, p) => { if (mainWin) mainWin.setProgressBar(p < 0 ? -1 : p); });
+// ماك: حالة إذن تسجيل الشاشة وفتح إعداده، والخروج النهائي من البرنامج
+ipcMain.handle('screen-access', () => {
+  if (process.platform !== 'darwin') return 'granted';
+  try { return require('electron').systemPreferences.getMediaAccessStatus('screen'); } catch { return 'unknown'; }
+});
+ipcMain.on('open-screen-settings', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'));
+ipcMain.on('quit-app', () => app.quit());
 ipcMain.on('get-version', e => { e.returnValue = app.getVersion(); });
 ipcMain.on('set-pending-source', (e, id) => { pendingSourceId = id; e.returnValue = true; });
 ipcMain.on('recording-started', (_e, startMs) => {

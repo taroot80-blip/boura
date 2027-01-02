@@ -16,8 +16,10 @@ function toast(msg, bad) {
 
 const slim = s => ({ kind: s.kind, id: s.id, displayId: s.displayId, name: s.name, ids: s.ids, displayIds: s.displayIds });
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let needAccess = false;
 async function loadSources() {
-  try { sources = await api.getSources(); } catch (e) { $('#screens').innerHTML = '<div class="empty">تعذّر الوصول إلى الشاشات. أعد فتح البرنامج.</div>'; return; }
+  needAccess = false;
+  try { sources = await api.getSources(); needAccess = api.platform === 'darwin' && !sources.some(s => s.kind === 'screen') && await api.screenAccess() !== 'granted'; } catch (e) { $('#screens').innerHTML = '<div class="empty">تعذّر الوصول إلى الشاشات. أعد فتح البرنامج.</div>'; return; }
   renderSources();
 }
 function renderSources() {
@@ -26,6 +28,14 @@ function renderSources() {
   // بطاقة «كل الشاشات معًا» حين توجد أكثر من شاشة
   const scr = sources.filter(s => s.kind === 'screen');
   if (srcKind === 'screen' && scr.length > 1) list.unshift({ kind: 'multi', id: 'multi', name: 'كل الشاشات معًا', ids: scr.map(s => s.id), displayIds: scr.map(s => s.displayId), thumbs: scr.map(s => s.thumb), w: scr.length });
+  if (needAccess) {
+    // ماك يحجب الشاشات عن البرنامج حتى يُمنح إذن تسجيل الشاشة، ولا يسري الإذن إلا بعد إعادة الفتح
+    selected = null;
+    box.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>بؤرة تحتاج إذن «تسجيل الشاشة» من ماك.</b><br>افتح الإعدادات، فعّل «بؤرة» في قائمة تسجيل الشاشة، ثم اخرج من البرنامج وافتحه من جديد.<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="accOpen">افتح إعدادات تسجيل الشاشة</button><button class="btn sm ghost" id="accQuit">⏻ خروج لإعادة الفتح</button></div></div>';
+    $('#accOpen').onclick = () => api.openScreenSettings();
+    $('#accQuit').onclick = () => api.quit();
+    return;
+  }
   if (!list.length) { box.innerHTML = `<div class="empty">${srcKind === 'window' ? 'لا توجد تطبيقات مفتوحة. افتح التطبيق الذي تريد تسجيله ثم اضغط ↻.' : 'لم تُعثر على شاشات.'}</div>`; return; }
   let n = 0;
   list.forEach((s, i) => {
@@ -49,6 +59,8 @@ document.querySelectorAll('#srcTabs button').forEach(b => b.onclick = async () =
   await loadSources();
 });
 $('#refresh').onclick = loadSources;
+// خروج نهائي: يُسأل المستخدم إن كان تسجيل جارٍ حتى لا يضيع
+$('#quit').onclick = () => { if (rec && !confirm('يوجد تسجيل جارٍ. الخروج الآن يضيّعه. أتخرج؟')) return; api.quit(); };
 window.addEventListener('focus', () => { if (!rec) loadSources(); });
 
 // المؤثرات قبل التسجيل: كل مجموعة في مربع، تُحفظ وتُطبَّق تلقائيًا على الفيديو
@@ -116,7 +128,7 @@ let rec = null;
 function pickMime(list) { return list.find(m => MediaRecorder.isTypeSupported(m)) || ''; }
 
 async function startRecording() {
-  if (!selected) return toast('اختر شاشة أولًا', true);
+  if (!selected) return toast(needAccess ? 'امنح بؤرة إذن «تسجيل الشاشة» من إعدادات ماك ثم أعد فتحها' : 'اختر شاشة أولًا', true);
   const btn = $('#go'); btn.disabled = true;
   if (camPreview) { camPreview.getTracks().forEach(t => t.stop()); camPreview = null; }
   try {

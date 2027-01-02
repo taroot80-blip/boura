@@ -1,0 +1,4 @@
+Boura/Web/
+*.xcuserdatad
+build/
+DerivedData/

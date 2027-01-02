@@ -107,6 +107,17 @@
     };
   }
   const st = JSON.parse(Boura.state());
+  // أجهزة أبل: لا تسجيل من داخل التطبيق، بل يُستورد تسجيل مسجّل الجهاز
+  if (st.platform === 'apple') {
+    document.documentElement.classList.add('apple');
+    Object.assign(STR, {
+      tagline: ['استورد تسجيل شاشتك، وكبّر ما يهمّ بانتقال ناعم', 'Import your screen recording, then zoom where it matters'],
+      record: ['استورد تسجيل شاشة', 'Import a screen recording'],
+      h1: ['سجّل شاشتك بمسجّل الجهاز (مركز التحكم، أو ⇧⌘5 في ماك).', 'Record your screen with the system recorder (Control Center, or ⇧⌘5 on Mac).'],
+      h2: ['اضغط «استورد تسجيل شاشة» واختر التسجيل.', 'Tap “Import a screen recording” and pick it.'],
+      saved: ['حُفظ في ملفات التطبيق: بؤرة/Boura ✓', 'Saved to the app’s files: Boura ✓']
+    });
+  }
   applyLang(st.lang);
   // اللوحات الأربع والخطوط
   const THEMES = ['tasweeq', 'gold', 'dark', 'light'], TN = { tasweeq: 'thTasweeq', gold: 'thGold', dark: 'thDark', light: 'thLight' };

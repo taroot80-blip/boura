@@ -1,0 +1,68 @@
+name: Apple check (iPhone, iPad, Mac)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          python3 apple/tools/prepare_web.py
+          python3 apple/tools/make_project.py
+          xcodebuild -version
+      - name: Build for iOS simulator
+        run: |
+          cd apple
+          xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Build for Mac (Catalyst)
+        run: |
+          cd apple
+          xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Debug \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build-mac CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Release build (iOS device, unsigned)
+        run: |
+          cd apple
+          xcodebuild -project Boura.xcodeproj -scheme Boura -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build-rel CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: Self test on simulators (import, edit, record, save)
+        run: |
+          set -x
+          APP=$(find apple/build/Build/Products -name Boura.app -maxdepth 2 | head -1)
+          run() {
+            NAME="$1"
+            UDID=$(xcrun simctl list devices available | grep -E "^ +$NAME \(" | head -1 | grep -oE '[0-9A-F-]{36}' || true)
+            if [ -z "$UDID" ]; then echo "no simulator: $NAME"; xcrun simctl list devices available | head -40; return 1; fi
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            SIMCTL_CHILD_BOURA_SELFTEST="$PWD/apple/tools/sample.mp4" xcrun simctl launch "$UDID" com.almaateeq.boura.dev
+            DATA=$(xcrun simctl get_app_container "$UDID" com.almaateeq.boura.dev data)
+            for i in $(seq 1 40); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 3; done
+            mkdir -p out
+            xcrun simctl io "$UDID" screenshot "out/$2.png" || true
+            cat "$DATA/Documents/selftest.json" | tee "out/$2.json"; echo
+            ls -la "$DATA/Documents" "$DATA/Documents/Boura" "$DATA/Documents/rec" || true
+            cp "$DATA/Documents/Boura/"* out/ 2>/dev/null || true
+            xcrun simctl shutdown "$UDID" || true
+            python3 - "out/$2.json" <<'PY'
+          import json, sys
+          o = json.load(open(sys.argv[1]))
+          assert not o.get("err"), o
+          assert o["vw"] > 0 and o["dur"] > 5 and o["tainted"] is False, o
+          assert o["recBytes"] > 1000 and o["chunk"] is True and o["uri"], o
+          assert o["list"] == 1 and o["state"] == "apple", o
+          print("selftest ok")
+          PY
+          }
+          P=$(xcrun simctl list devices available | grep -oE "^ +iPhone [0-9]+ \(" | head -1 | sed -E 's/^ +//; s/ \($//')
+          T=$(xcrun simctl list devices available | grep -oE "^ +iPad [^(]+\(" | head -1 | sed -E 's/^ +//; s/ \($//')
+          run "$P" iphone
+          run "$T" ipad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-selftest
+          path: out

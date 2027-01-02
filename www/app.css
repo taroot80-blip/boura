@@ -141,3 +141,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
   .hb,.tm2{height:40px;font-size:15px}.tm2 button{font-size:15px}
   .chips button{min-height:44px;font-size:15px}
 }
+
+/* أجهزة أبل: لا أذونات ولا خيارات تسجيل، فالتسجيل يُستورد */
+.apple #setupCard,.apple #optCard{display:none}
